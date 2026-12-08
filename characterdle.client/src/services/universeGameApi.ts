@@ -8,6 +8,7 @@ import type {
   UniverseCharacter,
 } from '../types/universeGame';
 import { buildApiUrl } from '../lib/runtimeConfig';
+import { qualifySeasonAttributes } from '../lib/universeAttributes';
 
 const universeGameRequests = new Map<string, Promise<CurrentUniverseGame>>();
 const previousUniverseGamesRequests = new Map<string, Promise<PreviousUniverseGames>>();
@@ -28,6 +29,7 @@ export class UniverseGameApiError extends Error {
 
 interface UniverseCharacterPayload {
   id: number;
+  show?: string | null;
   canGuess?: boolean;
   displayName: string;
   aliases: string[];
@@ -309,7 +311,7 @@ function mapCharacter(payload: UniverseCharacterPayload): UniverseCharacter {
   return {
     canGuess: payload.canGuess !== false,
     aliases: payload.aliases,
-    attributes: payload.attributes,
+    attributes: qualifySeasonAttributes(payload.attributes, payload.show),
     displayName: payload.displayName,
     id: payload.id,
     portraitUrl: payload.portraitUrl ?? null,

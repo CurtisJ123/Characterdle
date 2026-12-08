@@ -53,8 +53,8 @@ export function AttributeChip({
   revealOrder,
   tone,
 }: AttributeChipProps) {
-  const sizeClass = getSizeClass(label);
-  const variantClass = displayVariant === 'numeric' ? 'is-numeric' : '';
+  const sizeClass = getSizeClass(indicator?.value ?? label);
+  const variantClass = displayVariant && displayVariant !== 'default' ? `is-${displayVariant}` : '';
   const revealClass = isRevealing ? 'is-revealing' : '';
   const newCorrectRevealClass = isNewlyDiscovered ? 'is-new-correct' : '';
   const revealStyle = isRevealing

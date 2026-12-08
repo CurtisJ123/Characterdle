@@ -2,7 +2,12 @@ import type { CharacterAttribute, GameMode } from './game';
 
 export type UniverseAttributeKind = 'string' | 'number' | 'boolean' | 'list';
 
-export type UniverseAttributeValue = string | number | boolean | string[];
+export interface SeriesSeason {
+  show: string;
+  season: number;
+}
+
+export type UniverseAttributeValue = string | number | boolean | string[] | SeriesSeason;
 
 export interface UniverseAttributeDefinition {
   key: string;

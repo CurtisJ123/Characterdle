@@ -614,12 +614,12 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
     }
 
     private static string BuildCharacterSelectProjection(
-        string? tableAlias,
+        string tableAlias,
         IReadOnlyList<UniverseAttributeDefinition> attributeDefinitions,
         int indentationLevel)
     {
         var indent = new string(' ', indentationLevel == 0 ? 14 : 14);
-        var qualifiedPrefix = string.IsNullOrWhiteSpace(tableAlias) ? string.Empty : $"{tableAlias}.";
+        var qualifiedPrefix = $"{tableAlias}.";
         var columns = new List<string>
         {
             $"{qualifiedPrefix}id",
@@ -631,6 +631,8 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         columns.AddRange(attributeDefinitions.Select(definition => $"{qualifiedPrefix}{definition.ColumnName}"));
         columns.Add($"{qualifiedPrefix}is_active");
         columns.Add($"{qualifiedPrefix}inactive_after_game_id");
+        // An unmigrated catalog has no show column; keep its existing game response usable.
+        columns.Add($"to_jsonb({tableAlias})->>'show' as character_show");
 
         return string.Join($",\n{indent}", columns);
     }
@@ -667,7 +669,9 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
                 reader.GetBoolean(offset + 4 + attributeDefinitions.Count),
                 reader.IsDBNull(offset + 5 + attributeDefinitions.Count)
                     ? null : reader.GetInt64(offset + 5 + attributeDefinitions.Count),
-                gameId));
+                gameId),
+            reader.IsDBNull(offset + 6 + attributeDefinitions.Count)
+                ? null : reader.GetString(offset + 6 + attributeDefinitions.Count));
     }
 
     private static UniverseQuotePromptRecord? ReadQuotePrompt(

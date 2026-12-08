@@ -23,7 +23,7 @@ export interface Universe {
 }
 
 export interface CharacterAttribute {
-  displayVariant?: 'default' | 'numeric';
+  displayVariant?: 'default' | 'numeric' | 'season';
   isNewlyDiscovered?: boolean;
   isRevealing?: boolean;
   label: string;

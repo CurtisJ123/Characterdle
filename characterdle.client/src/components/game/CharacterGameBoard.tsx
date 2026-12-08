@@ -13,7 +13,8 @@ import type {
 
 const attributeHelpTextOverrides: Partial<Record<string, string>> = {
   alive: 'Character status at the end of their last present-day appearance.',
-  lastSeason: 'Last season seen alive, not including flashbacks.',
+  debutSeason: 'First appearance. Arrows follow story order: HOTD, then KOTSK, then GOT.',
+  lastSeason: 'Last season seen alive, excluding flashbacks. Arrows follow story order: HOTD, then KOTSK, then GOT.',
 };
 
 function getAttributeHelpText(definition: UniverseAttributeDefinition): string | undefined {
