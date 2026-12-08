@@ -249,7 +249,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
               games.id,
               games.datetime,
               {quoteProjection}
-              {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 2)}
+              {BuildCharacterSelectProjection("characters", universe)}
             from {universe.GameTableName} as games
             join {universe.CharacterTableName} as characters
               on characters.id = games.character_id
@@ -503,7 +503,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         var charactersSql =
             $"""
             select
-              {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 0)}
+              {BuildCharacterSelectProjection("characters", universe)}
             from {universe.CharacterTableName} as characters
             order by characters.display_name;
             """;
@@ -536,7 +536,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
 
     internal static string BuildRandomCharacterQuery(UniverseDefinition universe) =>
         $"""
-        select {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 0)}
+        select {BuildCharacterSelectProjection("characters", universe)}
         from {universe.CharacterTableName} as characters
         where characters.is_active
         order by random()
@@ -551,7 +551,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         var sql =
             $"""
             select
-              {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 0)}
+              {BuildCharacterSelectProjection("characters", universe)}
             from {universe.CharacterTableName} as characters
             where characters.id = @characterId
             limit 1;
@@ -615,10 +615,9 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
 
     private static string BuildCharacterSelectProjection(
         string tableAlias,
-        IReadOnlyList<UniverseAttributeDefinition> attributeDefinitions,
-        int indentationLevel)
+        UniverseDefinition universe)
     {
-        var indent = new string(' ', indentationLevel == 0 ? 14 : 14);
+        const string indent = "              ";
         var qualifiedPrefix = $"{tableAlias}.";
         var columns = new List<string>
         {
@@ -628,11 +627,13 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             $"{qualifiedPrefix}portrait_url",
         };
 
-        columns.AddRange(attributeDefinitions.Select(definition => $"{qualifiedPrefix}{definition.ColumnName}"));
+        columns.AddRange(universe.AttributeDefinitions.Select(definition => $"{qualifiedPrefix}{definition.ColumnName}"));
         columns.Add($"{qualifiedPrefix}is_active");
         columns.Add($"{qualifiedPrefix}inactive_after_game_id");
-        // An unmigrated catalog has no show column; keep its existing game response usable.
-        columns.Add($"to_jsonb({tableAlias})->>'show' as character_show");
+        // Before the multi-show migration this catalog contains only GOT characters.
+        columns.Add(universe.Id == "got"
+            ? $"coalesce(to_jsonb({tableAlias})->>'show', 'got') as character_show"
+            : "null::text as character_show");
 
         return string.Join($",\n{indent}", columns);
     }
