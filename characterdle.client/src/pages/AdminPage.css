@@ -59,6 +59,26 @@
 .admin-page .admin-posts li { border-color: var(--admin-border); }
 .admin-comment-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--admin-muted); font-size: .8rem; }
 .admin-comment-filter select { min-height: 40px; max-width: 100%; }
+.admin-inbox-dot { display: inline-block; vertical-align: middle; margin-left: 6px; width: 9px; height: 9px; border-radius: 50%; background: #b74527; }
+.admin-puzzle-tools h2 { margin-top: 0; }
+.admin-puzzle-tools p, .admin-puzzle-tools small { color: var(--admin-muted); line-height: 1.5; }
+.admin-puzzle-tools small { display: block; margin-top: 4px; }
+.admin-puzzle-tools .admin-puzzle-warning { color: #844313; font-weight: 600; }
+.admin-puzzle-filters, .admin-puzzle-actions, .admin-puzzle-uses { display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-puzzle-uses { list-style: none; padding: 0; max-height: 12rem; overflow: auto; }
+.admin-puzzle-uses li { padding: 4px 8px; background: #eef3f7; border-radius: 4px; }
+.admin-puzzle-filters label, .admin-puzzle-tools fieldset label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+.admin-puzzle-tools fieldset { border: 1px solid var(--admin-border); border-radius: 6px; display: grid; gap: 12px; margin: 16px 0; padding: 14px; min-width: 0; }
+.admin-puzzle-tools fieldset select { max-width: 100%; }
+.admin-puzzle-scroll { overflow-x: auto; }
+.admin-puzzle-scroll table { width: 100%; border-collapse: collapse; }
+.admin-puzzle-scroll :is(th, td) { padding: 10px; border-bottom: 1px solid var(--admin-border); text-align: left; vertical-align: top; }
+.admin-puzzle-scroll th { background: #f3f6f9; }
+.admin-report-list { list-style: none; padding: 0; margin: 0; }
+.admin-report-list > li { display: block; border-top: 1px solid var(--admin-border); padding: 14px 0; }
+.admin-report-list p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.admin-report-list small { color: var(--admin-muted); }
+.admin-report-solved { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; cursor: pointer; }
 .admin-comment-list { list-style: none; margin: 0; padding: 0; }
 .admin-comment-list > li { display: grid; grid-template-columns: minmax(145px, .65fr) minmax(0, 2fr); gap: 22px; padding: 18px 0; border-top: 1px solid var(--admin-border); }
 .admin-comment-author { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
@@ -75,8 +95,8 @@
 @media (min-width: 1200px) { .admin-page .admin-metrics:not(.admin-metrics--accounts) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .admin-page .admin-layout { grid-template-columns: minmax(0, 1fr); }
-  .admin-page .admin-sidebar { display: flex; }
-  .admin-page .admin-sidebar button { flex: 1; min-width: 0; text-align: center; padding-inline: 8px; }
+  .admin-page .admin-sidebar { display: flex; flex-wrap: wrap; }
+  .admin-page .admin-sidebar button { flex: 1 1 6rem; min-width: 0; text-align: center; padding-inline: 8px; }
   .admin-comment-list > li { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 480px) {

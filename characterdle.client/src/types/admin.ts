@@ -19,6 +19,7 @@ export interface AdminDashboardStats {
 }
 
 export interface AdminComment {
+  inboxMarker: string;
   id: string;
   source: 'update' | 'game';
   contextTitle: string;

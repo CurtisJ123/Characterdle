@@ -22,9 +22,9 @@ let comments: AnnouncementComment[] = Array.from({ length: 7 }, (_, index) => ({
   createdAt: `2026-09-17T13:0${index}:00Z`, isOwn: !index, isHidden: false }));
 posts[0].bodyMarkdown += '\n\n## Markdown extensions\n\n~~Old wording~~ New wording\n\n- [x] Shipped\n- [ ] Coming next\n\n| Feature | Status | Notes |\n| :-- | :--: | --: |\n| Images | Ready | Responsive on mobile |\n| Tables | Ready | Scroll horizontally if needed |\n\nA footnote reference[^note].\n\n[^note]: A useful footnote.\n\n![Characterdle artwork](/android-chrome-512x512.png)\n\n![Unsafe image](javascript:alert(1))';
 const gameComments: AdminComment[] = ['character', 'quote'].map((mode, index) => ({
-  id: `game-${mode}`, source: 'game', contextTitle: `GOT / ${mode === 'quote' ? 'Quote' : 'Character'} #50`,
+  id: `game-${mode}`, inboxMarker: `2026-09-17T13:0${5 + index}:30Z:game-${mode}`, source: 'game', contextTitle: `GOT / ${mode === 'quote' ? 'Quote' : 'Character'} #50`,
   contextUrl: `/got/game/${mode}/50`, displayName: 'Game player', avatarUrl: null,
-  body: 'A comment on a completed game.', createdAt: `2026-09-17T13:0${5 + index}:30Z`, isHidden: false, canModerate: false,
+  body: 'A comment on a completed game.', createdAt: `2026-09-17T13:0${5 + index}:30Z`, isHidden: false, canModerate: true,
 }));
 const claimed = new Set<string>();
 let dashboardRequests = 0;
@@ -68,15 +68,22 @@ window.fetch = async (input, options) => {
     if (scenario === 'loading') await new Promise(resolve => setTimeout(resolve, 3000));
     return json({ post: scenario === 'empty' ? null : posts[0] });
   }
-  if (path === '/api/admin/comments' && method === 'GET') {
+  if (path === '/api/admin/bug-reports/latest') return json({ id: null });
+  if ((path === '/api/admin/comments' || path === '/api/admin/comments/latest') && method === 'GET') {
     const source = url.searchParams.get('source') ?? 'all';
-    const updates: AdminComment[] = comments.map(comment => ({ ...comment, source: 'update', contextTitle: comment.postTitle,
+    const updates: AdminComment[] = comments.map(comment => ({ ...comment, inboxMarker: `${comment.createdAt}:${comment.id}`, source: 'update', contextTitle: comment.postTitle,
       contextUrl: `/updates/${comment.postSlug}`, canModerate: true }));
     const all = [...(source !== 'games' ? updates : []), ...(source !== 'updates' ? gameComments : [])]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (path.endsWith('/latest')) return json({ id: all[0]?.inboxMarker ?? null });
     return json({ items: all.slice((page - 1) * 5, page * 5), page, hasNextPage: all.length > page * 5 });
   }
   if (path.includes('/comments')) {
+    if (method === 'PUT' && path.startsWith('/api/admin/comments/game/')) {
+      const game = gameComments.find(c => path.endsWith('/' + c.id));
+      if (game) game.isHidden = body.hidden;
+      return new Response(null, { status: game ? 204 : 404 });
+    }
     if (method === 'POST') { comments.push({ ...comments[0], id: 'new-comment', body: body.body }); return json(null, 201); }
     if (method === 'DELETE') { comments = comments.filter(comment => !path.endsWith(comment.id)); return new Response(null, { status: 204 }); }
     if (method === 'PUT') { comments = comments.map(comment => path.endsWith(comment.id) ? { ...comment, isHidden: body.hidden } : comment); return new Response(null, { status: 204 }); }
@@ -122,7 +129,7 @@ export function Fixture() {
       {requests.lastSavedBody && <details><summary>Fixture saved Markdown</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{requests.lastSavedBody}</pre></details>}
     </aside>}
     {mode === 'latest' ? <button className="secondary-button" onClick={() => setLatestOpen(true)}>Updates</button>
-      : mode === 'admin' ? <AdminPage token="fixture" onLogin={() => {}} />
+      : mode === 'admin' ? <AdminPage userId="fixture" token="fixture" onLogin={() => {}} />
       : <UpdatesPage slug={mode === 'post' ? 'new-mode' : undefined} token="fixture" userId="fixture-user" onLogin={() => {}} />}
     {mode === 'popup' && <AnnouncementPopup key={`${popupUserId ?? 'guest'}:${popupId}`}
       post={{ ...posts[0], id: popupId }} unread={unread} token={signedIn ? 'fixture' : null}

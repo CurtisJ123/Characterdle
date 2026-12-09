@@ -40,12 +40,14 @@ function quoteColumns(options: AdminCatalogOptions): CatalogColumn<AdminQuote>[]
   ];
 }
 
-export function AdminCharacters({ token }: { token: string }) {
+export function AdminCharacters({ token, target }: { token: string; target?: { id: number; finish: (saved: boolean, row?: AdminCharacter) => void } }) {
   const result = useUpdatesResource<AdminCharacter[]>('/api/admin/got/characters', token);
+  const rows = target ? result.data?.filter(row => row.id === target.id) : result.data;
   return <><UpdatesError message={result.error} retry={result.reload} />
     {result.loading && <p role="status">Loading characters...</p>}
-    {result.data && <EditableCatalogTable title="GOT Characters" token={token} path="/api/admin/got/characters"
-      initialRows={result.data} columns={characters} refresh={result.reload} />}</>;
+    {target && (result.error || rows?.length === 0) && <><p>Could not open this character for editing.</p><button className="secondary-button" onClick={() => target.finish(false)}>Back to report</button></>}
+    {rows && (!target || rows.length > 0) && <EditableCatalogTable title="GOT Characters" token={token} path="/api/admin/got/characters"
+      initialRows={rows} columns={characters} finishTarget={target?.finish} refresh={result.reload} />}</>;
 }
 
 export function AdminQuotes({ token }: { token: string }) {

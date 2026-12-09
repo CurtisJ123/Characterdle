@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useAdminInboxBadge } from '../hooks/useAdminInboxBadge';
+import { AdminLadderEvents } from '../components/admin/AdminLadderEvents';
+import { AdminPuzzleHealth } from '../components/admin/AdminPuzzleHealth';
 import { useUpdatesResource } from '../hooks/useUpdatesResource';
 import { updateMutation, uploadAnnouncementImage } from '../services/announcementsApi';
 import { insertPostImage, localPostImagePrefix, maxPostImageBytes, postImageTypes } from '../lib/postMarkdown';
@@ -6,6 +9,7 @@ import { resolvePostImagesForSave, type PendingPostImage } from '../lib/announce
 import type { Announcement, AnnouncementPage } from '../types/announcements';
 import { PostBody } from '../components/updates/PostBody';
 import { AdminComments } from '../components/admin/AdminComments';
+import { AdminBugReports } from '../components/admin/AdminBugReports';
 import { AdminDashboard } from '../components/admin/AdminDashboard';
 import { AdminPlayers } from '../components/admin/AdminPlayers';
 import { AdminCharacters, AdminQuotes } from '../components/admin/AdminCatalog';
@@ -163,14 +167,22 @@ function PostEditor({ initial, token, onSaved, onClose }: {
   </section>;
 }
 
-function AdminWorkspace({ token }: { token: string }) {
-  type Section = 'home' | 'posts' | 'comments' | 'characters' | 'quotes' | 'players';
+function NewItemsDot({ label }: { label: string }) {
+  return <span className="admin-inbox-dot" role="img" aria-label={label} title={label} />;
+}
+
+function AdminWorkspace({ token, userId }: { token: string; userId: string }) {
+  type Section = 'home' | 'posts' | 'comments' | 'characters' | 'quotes' | 'players' | 'reports' | 'events' | 'health';
   const [section, setSection] = useState<Section>('home');
+  const [inboxVisit, setInboxVisit] = useState(0);
+  const comments = useAdminInboxBadge('comments', userId, token);
+  const reports = useAdminInboxBadge('bug-reports', userId, token);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Announcement | null | undefined>(undefined);
   const posts = useUpdatesResource<AnnouncementPage<Announcement>>(section === 'posts' ? `/api/admin/updates?page=${page}` : null, token);
   function navigate(section: Section) {
     if (!window.dispatchEvent(new Event('characterdle:before-navigate', { cancelable: true }))) return;
+    if (section === 'reports' || section === 'comments') setInboxVisit(value => value + 1);
     setEditing(undefined); setSection(section);
   }
   return <div className="admin-layout">
@@ -178,15 +190,23 @@ function AdminWorkspace({ token }: { token: string }) {
       <button aria-current={section === 'home' ? 'page' : undefined} onClick={() => navigate('home')}>Home</button>
       <button aria-current={section === 'players' ? 'page' : undefined} onClick={() => navigate('players')}>Players</button>
       <button aria-current={section === 'posts' ? 'page' : undefined} onClick={() => navigate('posts')}>Posts</button>
-      <button aria-current={section === 'comments' ? 'page' : undefined} onClick={() => navigate('comments')}>Comments</button>
+      <button aria-current={section === 'comments' ? 'page' : undefined} onClick={() => navigate('comments')}>Comments
+        {comments.hasNew && <NewItemsDot label="New comments" />}</button>
+      <button aria-current={section === 'reports' ? 'page' : undefined} onClick={() => navigate('reports')}>Bug reports
+        {reports.hasNew && <NewItemsDot label="New bug reports" />}</button>
       <button aria-current={section === 'characters' ? 'page' : undefined} onClick={() => navigate('characters')}>Characters</button>
       <button aria-current={section === 'quotes' ? 'page' : undefined} onClick={() => navigate('quotes')}>Quotes</button>
+      <button aria-current={section === 'events' ? 'page' : undefined} onClick={() => navigate('events')}>Ladder events</button>
+      <button aria-current={section === 'health' ? 'page' : undefined} onClick={() => navigate('health')}>Puzzle health</button>
     </nav>
     <div className="admin-content">{section === 'home' ? <AdminDashboard token={token} />
       : section === 'players' ? <AdminPlayers token={token} />
-      : section === 'comments' ? <AdminComments token={token} />
+      : section === 'comments' ? <AdminComments key={inboxVisit} token={token} onOpened={comments.markOpened} />
+      : section === 'reports' ? <AdminBugReports key={inboxVisit} token={token} onOpened={reports.markOpened} />
       : section === 'characters' ? <AdminCharacters token={token} />
       : section === 'quotes' ? <AdminQuotes token={token} />
+      : section === 'events' ? <AdminLadderEvents token={token} />
+      : section === 'health' ? <AdminPuzzleHealth token={token} />
       : editing !== undefined ? <PostEditor key={editing?.id ?? 'new'} initial={editing} token={token} onSaved={posts.reload} onClose={() => setEditing(undefined)} />
         : <section className="glass-card admin-posts">
           <div className="updates-editor-heading"><h2>Posts</h2><button className="primary-button" onClick={() => setEditing(null)}>New post</button></div>
@@ -202,11 +222,11 @@ function AdminWorkspace({ token }: { token: string }) {
   </div>;
 }
 
-export function AdminPage({ token, onLogin }: { token: string | null; onLogin: () => void }) {
+export function AdminPage({ token, userId, onLogin }: { token: string | null; userId: string | null; onLogin: () => void }) {
   const access = useUpdatesResource<{ isAdmin: boolean }>(token ? '/api/admin/access' : null, token);
   return <main className="page updates-page admin-page"><header className="glass-card updates-hero"><p className="eyebrow">Characterdle</p><h1>Administration</h1></header>
     {!token ? <section className="glass-card updates-empty"><p>Sign in with your administrator account.</p><button className="primary-button" onClick={onLogin}>Sign in</button></section>
       : <>{access.loading && <p role="status">Checking access...</p>}<UpdatesError message={access.error} retry={access.reload} />
-        {access.data?.isAdmin && <AdminWorkspace token={token} />}</>}
+        {access.data?.isAdmin && userId && <AdminWorkspace key={userId} token={token} userId={userId} />}</>}
   </main>;
 }

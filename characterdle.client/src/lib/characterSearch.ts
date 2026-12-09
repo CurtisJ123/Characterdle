@@ -9,11 +9,13 @@ function normalizeSearchValue(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function displayNameStartsWith(character: UniverseCharacter, normalizedQuery: string): boolean {
+type SearchableCharacter = Pick<UniverseCharacter, 'displayName' | 'aliases' | 'canGuess'>;
+
+function displayNameStartsWith(character: SearchableCharacter, normalizedQuery: string): boolean {
   return normalizeSearchValue(character.displayName).startsWith(normalizedQuery);
 }
 
-function getLastName(character: UniverseCharacter): string | null {
+function getLastName(character: SearchableCharacter): string | null {
   const nameParts = normalizeSearchValue(character.displayName)
     .split(' ')
     .filter(Boolean);
@@ -25,29 +27,29 @@ function getLastName(character: UniverseCharacter): string | null {
   return nameParts[nameParts.length - 1];
 }
 
-function lastNameStartsWith(character: UniverseCharacter, normalizedQuery: string): boolean {
+function lastNameStartsWith(character: SearchableCharacter, normalizedQuery: string): boolean {
   const lastName = getLastName(character);
 
   return lastName !== null && lastName.startsWith(normalizedQuery);
 }
 
-function aliasStartsWith(character: UniverseCharacter, normalizedQuery: string): boolean {
+function aliasStartsWith(character: SearchableCharacter, normalizedQuery: string): boolean {
   return character.aliases.some((alias) => normalizeSearchValue(alias).startsWith(normalizedQuery));
 }
 
-export function getOrderedCharacterPrefixMatches(
-  characters: UniverseCharacter[],
+export function getOrderedCharacterPrefixMatches<T extends SearchableCharacter>(
+  characters: T[],
   query: string,
-): UniverseCharacter[] {
+): T[] {
   const normalizedQuery = normalizeSearchValue(query);
 
   if (!normalizedQuery) {
     return [];
   }
 
-  const nameMatches: UniverseCharacter[] = [];
-  const aliasMatches: UniverseCharacter[] = [];
-  const lastNameMatches: UniverseCharacter[] = [];
+  const nameMatches: T[] = [];
+  const aliasMatches: T[] = [];
+  const lastNameMatches: T[] = [];
 
   for (const character of characters) {
     if (character.canGuess === false) continue;

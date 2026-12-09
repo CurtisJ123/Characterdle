@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using Characterdle.Server.Features.Admin;
 using Characterdle.Server.Features.Announcements;
+using Characterdle.Server.Features.BugReports;
 using Characterdle.Server.Configuration;
 using Characterdle.Server.Features.Billing;
 using Characterdle.Server.Features.GameComments;
@@ -95,6 +96,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RandomLadderSession>();
 builder.Services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
 builder.Services.AddSingleton<AnnouncementCommentLimiter>();
+builder.Services.AddKeyedSingleton<AnnouncementCommentLimiter>("bug-reports");
+builder.Services.AddScoped<IBugReportRepository, BugReportRepository>();
 builder.Services.AddSingleton<AnnouncementImageLimiter>();
 builder.Services.AddHttpClient<IAnnouncementImageStorage, SupabaseAnnouncementImageStorage>(client =>
 {
@@ -103,6 +106,7 @@ builder.Services.AddHttpClient<IAnnouncementImageStorage, SupabaseAnnouncementIm
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
 builder.Services.AddScoped<IAdminCommentsRepository, AdminCommentsRepository>();
+builder.Services.AddScoped<IAdminPuzzleTools, AdminPuzzleTools>();
 builder.Services.AddScoped<IAdminPlayersRepository, AdminPlayersRepository>();
 builder.Services.AddScoped<IAdminPlayerDetailsRepository, AdminPlayerDetailsRepository>();
 builder.Services.AddScoped<IPlayerModerationRepository, PlayerModerationRepository>();

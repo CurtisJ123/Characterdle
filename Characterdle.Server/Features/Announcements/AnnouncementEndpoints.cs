@@ -89,7 +89,9 @@ public static partial class AnnouncementEndpoints
             });
         admin.MapGet("/access", () => Results.Ok(new { isAdmin = true }));
         admin.MapAdminCatalogEndpoints();
+        admin.MapAdminPuzzleEndpoints();
         admin.MapAdminPlayerEndpoints();
+        MapBugReports(app, admin);
         admin.MapPost("/updates/images", UploadImageAsync);
         admin.MapGet("/dashboard", async (IAdminDashboardRepository repo, CancellationToken ct) =>
             Results.Ok(await repo.GetAsync(ct)));
@@ -103,6 +105,8 @@ public static partial class AnnouncementEndpoints
             SaveAsync(null, request, context, repo, ct));
         admin.MapPut("/updates/{id:guid}", (Guid id, SaveAnnouncementRequest request, HttpContext context, IAnnouncementRepository repo, CancellationToken ct) =>
             SaveAsync(id, request, context, repo, ct));
+        admin.MapGet("/comments/latest", async (IAdminCommentsRepository repo, CancellationToken ct) =>
+            Results.Ok(new { id = await repo.LatestMarkerAsync(ct) }));
         admin.MapGet("/comments", async (int? page, Guid? postId, string? source, IAdminCommentsRepository repo, CancellationToken ct) =>
         {
             if (!ValidPage(page)) return Invalid("page", "Invalid page.");
@@ -111,6 +115,8 @@ public static partial class AnnouncementEndpoints
         });
         admin.MapPut("/comments/{id:guid}", async (Guid id, ModerateAnnouncementCommentRequest request, HttpContext context, IAnnouncementRepository repo, CancellationToken ct) =>
             await repo.ModerateAsync(id, Admin(context).UserId, request.Hidden, ct) ? Results.NoContent() : Results.NotFound());
+        admin.MapPut("/comments/game/{id:guid}", async (Guid id, ModerateAnnouncementCommentRequest request, IAdminCommentsRepository repo, CancellationToken ct) =>
+            await repo.ModerateGameAsync(id, request.Hidden, ct) ? Results.NoContent() : Results.NotFound());
         return app;
     }
 

@@ -21,6 +21,7 @@ public sealed class GameCommentRepository(NpgsqlDataSource dataSource) : IGameCo
               select id, user_id, body, created_at
               from public."UniverseGameComments" c
               where universe_id = @universeId and game_id = @gameId and mode = @mode
+                and c.hidden_at is null
                 and {PlayerModerationVisibility.VisibleAuthorSql("c.user_id", "@userId")}
               order by created_at asc, id asc
               offset @offset limit @limit

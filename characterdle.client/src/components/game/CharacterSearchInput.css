@@ -1,0 +1,95 @@
+.search-input-stack {
+  position: relative;
+}
+
+.character-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  border-radius: var(--radius-control);
+  padding: 13px 16px;
+  color: var(--on-surface);
+  background: color-mix(in srgb, var(--surface-container-lowest) 88%, transparent);
+  font-size: 0.86rem;
+  outline: none;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 2%, transparent);
+}
+
+.character-search-input:focus {
+  border-color: color-mix(in srgb, var(--primary) 54%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--primary) 8%, transparent),
+    0 0 18px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  left: 0;
+  z-index: 6;
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  border-radius: var(--radius-soft);
+  padding: 8px;
+  background: color-mix(in srgb, var(--surface-container-lowest) 94%, transparent);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--black) 30%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.suggestion-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  color: var(--on-surface);
+  background: color-mix(in srgb, var(--surface-container-highest) 72%, transparent);
+  text-align: left;
+}
+
+.suggestion-row:hover {
+  border-color: color-mix(in srgb, var(--primary) 48%, transparent);
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+
+.suggestion-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.suggestion-copy strong {
+  color: var(--on-surface);
+  font-size: 0.98rem;
+}
+
+.suggestion-copy small {
+  color: var(--on-surface-variant);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .search-suggestions {
+    max-height: min(360px, 48vh);
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .suggestion-row {
+    min-height: 72px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
+    padding: 7px 10px;
+  }
+
+  .suggestion-copy strong {
+    font-size: 0.94rem;
+  }
+}

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Characterdle.Server.Features.Admin;
+using Characterdle.Server.Features.BugReports;
 using Characterdle.Server.Features.Announcements;
 using Characterdle.Server.Features.Leaderboard;
 using Characterdle.Server.Infrastructure.Auth;
@@ -38,7 +39,10 @@ public sealed partial class AnnouncementEndpointTests : IAsyncLifetime
         builder.Services.AddScoped<ICurrentSupabaseUserAccessor, UserAccessor>();
         builder.Services.AddSingleton<ILeaderboardViewerResolver, CommentViewerResolver>();
         builder.Services.AddSingleton<IAnnouncementRepository>(store);
+        builder.Services.AddSingleton<IBugReportRepository>(reports);
+        builder.Services.AddKeyedSingleton<AnnouncementCommentLimiter>("bug-reports");
         builder.Services.AddSingleton<IAdminCommentsRepository>(adminComments);
+        builder.Services.AddSingleton<IAdminPuzzleTools, PuzzleToolStore>();
         builder.Services.AddSingleton<IAdminDashboardRepository>(dashboard);
         builder.Services.AddSingleton<IAdminPlayersRepository>(players);
         builder.Services.AddSingleton<IPlayerModerationRepository>(moderation);
@@ -69,6 +73,12 @@ public sealed partial class AnnouncementEndpointTests : IAsyncLifetime
         Assert.Equal(status, (await client.PostAsJsonAsync("/api/admin/updates", Draft())).StatusCode);
         Assert.Equal(status, (await client.PutAsJsonAsync($"/api/admin/updates/{store.Hidden.Id}", Draft())).StatusCode);
         Assert.Equal(status, (await client.GetAsync("/api/admin/comments")).StatusCode);
+        Assert.Equal(status, (await client.GetAsync("/api/admin/comments/latest")).StatusCode);
+        Assert.Equal(status, (await client.GetAsync("/api/admin/got/events")).StatusCode);
+        Assert.Equal(status, (await client.GetAsync("/api/admin/got/events/1/puzzles")).StatusCode);
+        Assert.Equal(status, (await client.GetAsync("/api/admin/got/puzzle-health")).StatusCode);
+        Assert.Equal(status, (await client.PostAsJsonAsync("/api/admin/got/events/1/corrections", new EventCorrection("123", "Corrected", 1, 1, null))).StatusCode);
+        Assert.Equal(status, (await client.PutAsJsonAsync($"/api/admin/comments/game/{Guid.NewGuid()}", new { hidden = true })).StatusCode);
         Assert.Equal(status, (await client.PutAsJsonAsync($"/api/admin/comments/{Guid.NewGuid()}", new { hidden = true })).StatusCode);
         Assert.Equal(status, (await UploadImage(AnnouncementImageTests.Png, "image/png")).StatusCode);
         Assert.Equal(0, images.Writes);
@@ -87,13 +97,15 @@ public sealed partial class AnnouncementEndpointTests : IAsyncLifetime
         var page = (await response.Content.ReadFromJsonAsync<AnnouncementPage<AdminComment>>())!;
         Assert.Equal("all", adminComments.Source);
         Assert.Equal(1, adminComments.Page);
-        Assert.Contains(page.Items, item => item.Source == "game" && !item.CanModerate && item.ContextUrl == "/got/game/quote/50");
+        Assert.Contains(page.Items, item => item.Source == "game" && item.CanModerate && item.ContextUrl == "/got/game/quote/50");
         Assert.Contains(page.Items, item => item.Source == "update" && item.CanModerate);
         Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
         Assert.Contains("noindex", response.Headers.GetValues("X-Robots-Tag").Single());
         var json = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain("email", json);
         Assert.DoesNotContain("userId", json);
+        var latest = await client.GetFromJsonAsync<Dictionary<string, string>>("/api/admin/comments/latest");
+        Assert.Equal(page.Items[0].InboxMarker, Assert.Single(latest!).Value);
     }
 
     [Fact]
@@ -325,6 +337,14 @@ public sealed partial class AnnouncementEndpointTests : IAsyncLifetime
     private sealed record LatestPost(Announcement? Post);
     private sealed class CommentsStore : IAdminCommentsRepository
     {
+        private AdminComment newest = new(Guid.NewGuid(), "game", "GOT / Quote #50", "/got/game/quote/50", "Player", null, "A game comment", DateTimeOffset.UtcNow, false, true);
+        public Task<bool> ModerateGameAsync(Guid id, bool hidden, CancellationToken ct)
+        {
+            if (id != newest.Id) return Task.FromResult(false);
+            newest = newest with { IsHidden = hidden };
+            return Task.FromResult(true);
+        }
+        public Task<string?> LatestMarkerAsync(CancellationToken ct) { Reads++; return Task.FromResult<string?>(newest.InboxMarker); }
         public int Reads, Page;
         public string? Source;
         public bool Fail;
@@ -333,7 +353,7 @@ public sealed partial class AnnouncementEndpointTests : IAsyncLifetime
             Reads++; Source = source; Page = page;
             if (Fail) throw new InvalidOperationException("private-database-details");
             return Task.FromResult(new AnnouncementPage<AdminComment>([
-                new(Guid.NewGuid(), "game", "GOT / Quote #50", "/got/game/quote/50", "Player", null, "A game comment", DateTimeOffset.UtcNow, false, false),
+                newest,
                 new(Guid.NewGuid(), "update", "News", "/updates/news", "Player", null, "An update comment", DateTimeOffset.UtcNow.AddMinutes(-1), false, true)
             ], page, false));
         }

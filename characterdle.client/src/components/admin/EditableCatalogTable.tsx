@@ -8,8 +8,9 @@ import { updateMutation } from '../../services/announcementsApi';
 import { UpdatesError } from '../updates/UpdatesCommon';
 import './AdminCatalog.css';
 
-export function EditableCatalogTable<Row extends { id: number; version: string }>({ title, token, path, initialRows, columns, refresh }: {
+export function EditableCatalogTable<Row extends { id: number; version: string }>({ title, token, path, initialRows, columns, refresh, finishTarget }: {
   title: string; token: string; path: string; initialRows: Row[]; columns: CatalogColumn<Row>[]; refresh: () => void;
+  finishTarget?: (saved: boolean, row?: Row) => void;
 }) {
   const [rows, setRows] = useState(initialRows);
   const [query, setQuery] = useState('');
@@ -18,9 +19,9 @@ export function EditableCatalogTable<Row extends { id: number; version: string }
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState('20');
-  const [editing, setEditing] = useState<Row | null>(null);
+  const [editing, setEditing] = useState<Row | null>(finishTarget ? initialRows[0] : null);
   const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState<CatalogDraft>({});
+  const [draft, setDraft] = useState<CatalogDraft>(() => editing ? catalogDraft(editing, columns) : {});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -80,6 +81,7 @@ export function EditableCatalogTable<Row extends { id: number; version: string }
   const visible = matched.slice((currentPage - 1) * pageLength, currentPage * pageLength);
   function discard() {
     if (saveLock.current) return;
+    if (finishTarget) { finishTarget(false); return; }
     if (editing) focusEdit(editing.id);
     setEditing(null); setDraft({}); setError(''); setNotice('');
   }
@@ -88,6 +90,7 @@ export function EditableCatalogTable<Row extends { id: number; version: string }
     saveLock.current = true; setBusy(true); setError(''); setNotice('');
     try {
       const row = await updateMutation<Row>(`${path}/${editing.id}`, token, 'PUT', catalogPayload(draft, columns, editing.version));
+      if (finishTarget) { finishTarget(true, row); return; }
       setRows(values => values.map(value => value.id === row.id ? row : value));
       setEditing(null); setDraft({}); setNotice(`Row #${row.id} saved.`);
       focusEdit(row.id);
@@ -101,23 +104,23 @@ export function EditableCatalogTable<Row extends { id: number; version: string }
 
   return <section className="glass-card admin-catalog" aria-label={title}>
     <div className="admin-catalog-heading"><div><h2>{title}</h2><p>Edits affect source data used by daily and archive games.</p></div>
-      <div className="admin-catalog-heading-actions">
+      {!finishTarget && <div className="admin-catalog-heading-actions">
         <button className="secondary-button" disabled={!!editing || creating} onClick={refresh}>Refresh</button>
         <button className="primary-button" disabled={!!editing || creating} onClick={() => { setCreating(true); setNotice(''); setError(''); }}>
           Add {path.endsWith('/characters') ? 'character' : 'quote'}</button>
-      </div></div>
+      </div>}</div>
     {creating && <CatalogCreateForm token={token} path={path} columns={columns} onCancel={() => setCreating(false)}
       onCreated={row => {
         setRows(values => [...values.filter(value => value.id !== row.id), row]); setCreating(false);
         setQuery(''); setFilters({}); setSortKey('id'); setDirection('desc'); setPage(1); setNotice(`Row #${row.id} added.`);
       }} />}
-    <div className="admin-catalog-tools">
+    {!finishTarget && <div className="admin-catalog-tools">
       <label>Search all fields<input type="search" value={query} disabled={!!editing} placeholder={`Search ${title.toLowerCase()}...`}
         onChange={event => { setQuery(event.target.value); setPage(1); }} /></label>
       <button className="secondary-button" disabled={!!editing || (!query && !Object.values(filters).some(Boolean))}
         onClick={() => { setQuery(''); setFilters({}); setPage(1); }}>Clear filters</button>
       <span role="status">{matched.length} of {rows.length} rows</span>
-    </div>
+    </div>}
     <UpdatesError message={error} />
     {notice && <p className="admin-catalog-notice" role="status">{notice}</p>}
     <form ref={form} onSubmit={event => { event.preventDefault(); void save(); }}>
@@ -153,7 +156,7 @@ export function EditableCatalogTable<Row extends { id: number; version: string }
         {!visible.length && <p className="admin-catalog-no-results">No matching rows.</p>}
       </div>
     </form>
-    <div className="admin-catalog-pagination">
+    {!finishTarget && <div className="admin-catalog-pagination">
       <label className="admin-catalog-page-size">Rows per page
         <select value={pageSize} disabled={!!editing} onChange={event => { setPageSize(event.target.value); setPage(1); }}>
           {[10, 20, 50, 100].map(size => <option key={size} value={String(size)}>{size}</option>)}<option value="all">All</option>
@@ -162,6 +165,6 @@ export function EditableCatalogTable<Row extends { id: number; version: string }
       <span>Page {currentPage} of {pageCount}</span><div>
       <button className="secondary-button" disabled={!!editing || currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
       <button className="secondary-button" disabled={!!editing || currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
-    </div></div>
+    </div></div>}
   </section>;
 }
