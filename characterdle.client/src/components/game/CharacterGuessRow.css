@@ -32,7 +32,7 @@
   display: contents;
 }
 
-.guess-attribute-cell--identity {
+.guess-attribute-cell--split {
   min-width: 0;
   display: grid;
 }
@@ -118,7 +118,7 @@
   .guess-attribute-cell--house,
   .guess-attribute-cell--occupation,
   .guess-attribute-cell--alive,
-  .guess-attribute-cell--identity {
+  .guess-attribute-cell--split {
     grid-column: 1 / -1;
   }
 
@@ -132,6 +132,17 @@
     min-height: 76px;
     padding: 10px;
     font-size: 1rem;
+  }
+
+  .guess-attribute-cell--status-show .guess-identity-values {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(36px, 1fr));
+    gap: 5px;
+  }
+
+  .guess-attribute-cell--status-show .guess-identity-values .attribute-chip {
+    min-height: 36px;
+    padding-block: 4px;
   }
 
   .guess-attribute-heading {

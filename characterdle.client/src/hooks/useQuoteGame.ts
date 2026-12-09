@@ -422,7 +422,7 @@ export function useQuoteGame(
     setCompletionRecorded(true);
   }, [completionRecorded, game, isAggregateUpdateEligible, isSolved, isStatsEligible, totalGuessCount, isReady]);
 
-  function submitGuess(query: string): SubmitGuessResult {
+  function submitGuess(query: string | number): SubmitGuessResult {
     if (!isReady || !game) {
       return {
         accepted: false,
@@ -445,7 +445,7 @@ export function useQuoteGame(
 
     if (!match.character) {
       setMessage(match.reason === 'ambiguous'
-        ? 'More than one match.'
+        ? 'More than one match. Choose a portrait.'
         : 'No match.');
 
       return {

@@ -16,7 +16,7 @@ test('Enter uses the first displayed prefix instead of an exact alias further do
   assert.deepEqual(getOrderedCharacterPrefixMatches(characters, 'EDD').map(c => c.id), [1, 2]);
   assert.equal(resolveCharacterSearch('EDD', characters).character?.id, 2);
   const guess = getSuggestedCharacterGuess('EDD', characters);
-  assert.equal(guess, 'Eddard Stark');
+  assert.equal(guess, 1);
   assert.equal(resolveCharacterSearch(guess, characters).character?.id, 1);
 });
 
@@ -30,13 +30,13 @@ test('submission and suggestions agree for names, aliases, surnames, and whitesp
 
 test('already-guessed characters are excluded when picking the next suggestion', () => {
   const available = characters.filter(c => c.id !== 1);
-  assert.equal(getSuggestedCharacterGuess('EDD', available), 'Eddison Tollett');
+  assert.equal(getSuggestedCharacterGuess('EDD', available), 2);
   assert.deepEqual(characters.map(c => c.id), [1, 2, 3, 4]);
 });
 
 test('the latest input is resolved even if a previous dropdown render used an older query', () => {
   assert.equal(getOrderedCharacterPrefixMatches(characters, 'Edd')[0].id, 1);
-  assert.equal(getSuggestedCharacterGuess('Eddison', characters), 'Eddison Tollett');
+  assert.equal(getSuggestedCharacterGuess('Eddison', characters), 2);
 });
 
 test('blank or unmatched input retains existing no-match validation rather than guessing someone', () => {
@@ -67,3 +67,15 @@ test('an inactive exact alias cannot shadow a selectable character', () => {
   const catalog = [{ ...character(345, 'Little Sam', ['Jon']), canGuess: false }, ...characters];
   assert.equal(resolveCharacterSearch('Jon', catalog).character?.id, 3);
 });
+
+for (const name of ['Viserys Targaryen', 'Rickon Stark', 'Daeron Targaryen']) {
+  test(`both ${name} portraits can be selected without guessing by shared name`, () => {
+    const pair = [character(1, name, ['First alias']), character(2, name)];
+    assert.equal(resolveCharacterSearch(getSuggestedCharacterGuess(name, pair), pair).reason, 'ambiguous');
+    for (const c of pair) assert.equal(resolveCharacterSearch(c.id, pair).character, c);
+    assert.equal(getSuggestedCharacterGuess('First alias', pair), 1);
+    assert.equal(getSuggestedCharacterGuess(name, pair.slice(1)), 2);
+    assert.equal(resolveCharacterSearch(999, pair).reason, 'not_found');
+    assert.equal(resolveCharacterSearch(1, [{ ...pair[0], canGuess: false }, pair[1]]).reason, 'not_found');
+  });
+}

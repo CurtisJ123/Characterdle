@@ -72,10 +72,14 @@ export function getOrderedCharacterPrefixMatches<T extends SearchableCharacter>(
 }
 
 export function resolveCharacterSearch(
-  query: string,
+  query: string | number,
   characters: UniverseCharacter[],
 ): CharacterSearchMatchResult {
   characters = characters.filter(character => character.canGuess !== false);
+  if (typeof query === 'number') {
+    const character = characters.find(c => c.id === query) ?? null;
+    return { character, reason: character ? 'match' : 'not_found' };
+  }
   const normalizedQuery = normalizeSearchValue(query);
 
   if (!normalizedQuery) {
@@ -151,6 +155,10 @@ export function resolveCharacterSearch(
   };
 }
 
-export function getSuggestedCharacterGuess(query: string, availableCharacters: UniverseCharacter[]): string {
-  return getOrderedCharacterPrefixMatches(availableCharacters, query)[0]?.displayName ?? query;
+export function getSuggestedCharacterGuess(query: string, availableCharacters: UniverseCharacter[]): string | number {
+  const [first, ...rest] = getOrderedCharacterPrefixMatches(availableCharacters, query);
+  if (!first) return query;
+  // A typed shared name is not an explicit choice between portraits.
+  if (rest.some(c => normalizeSearchValue(c.displayName) === normalizeSearchValue(first.displayName))) return first.displayName;
+  return first.id;
 }

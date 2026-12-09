@@ -4,7 +4,8 @@ import type { UniverseCharacter } from '../../types/universeGame';
 import { CharacterPortrait } from './CharacterPortrait';
 import './CharacterSearchInput.css';
 
-export type CharacterChoice = Pick<UniverseCharacter, 'id' | 'displayName' | 'aliases' | 'canGuess' | 'portraitUrl'>;
+export type CharacterChoice = Pick<UniverseCharacter, 'id' | 'displayName' | 'aliases' | 'canGuess' | 'portraitUrl'>
+  & Partial<Pick<UniverseCharacter, 'attributes'>>;
 
 interface Props<T extends CharacterChoice> {
   characters: T[];
@@ -48,7 +49,10 @@ export function CharacterSearchInput<T extends CharacterChoice>({
     {matches.length > 0 && <div className="search-suggestions" role="group" aria-label="Matching characters">
       {matches.map(c => <button key={c.id} className="suggestion-row" type="button" onClick={() => onPick(c)}>
         <CharacterPortrait character={c} variant="suggestion" />
-        <span className="suggestion-copy"><strong>{c.displayName}</strong>{c.aliases[0] && <small>{c.aliases[0]}</small>}</span>
+        <span className="suggestion-copy"><strong>{c.displayName}</strong>
+          {typeof c.attributes?.show === 'string' && characters.some(other => other.id !== c.id && other.displayName === c.displayName) &&
+            <small>{c.attributes.show}</small>}
+          {c.aliases[0] && <small>{c.aliases[0]}</small>}</span>
       </button>)}
     </div>}
     {selectionOnly && showResults && query === deferredQuery && !matches.length &&

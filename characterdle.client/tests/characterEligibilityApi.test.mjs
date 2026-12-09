@@ -47,14 +47,15 @@ test('profile portrait options remain independent of guess eligibility', async t
   ]);
 });
 
-test('archive and random games qualify both seasons on the answer and each guessed character', async t => {
+test('archive and random games keep numeric seasons and add one independent show clue', async t => {
   const attributes = { debutSeason: 1, lastSeason: 3, occupation: ['King'] };
   const guess = { ...character, attributes, show: 'got' };
   const answer = { ...character, attributes, show: 'hotd', id: 640 };
   t.mock.method(globalThis, 'fetch', async () => Response.json({ ...game, answerCharacter: answer, characters: [guess,answer] }));
   for (const result of [await api.getUniverseGame('got', 106), await api.getRandomUniverseGame('got', 'character')]) {
-    for (const [c,show] of [[result.answerCharacter,'hotd'],[result.characters[0],'got'],[result.characters[1],'hotd']]) {
-      assert.deepEqual(c.attributes, { debutSeason: {show,season:1}, lastSeason: {show,season:3}, occupation:['King'] });
+    assert.equal(result.attributeDefinitions.filter(d => d.key === 'show').length, 1);
+    for (const [c,show] of [[result.answerCharacter,'HOTD'],[result.characters[0],'GOT'],[result.characters[1],'HOTD']]) {
+      assert.deepEqual(c.attributes, { ...attributes, show });
     }
   }
 });

@@ -638,7 +638,7 @@ export function CharacterGamePage({
     user,
   ]);
 
-  function handleGuessSubmission(guess: string) {
+  function handleGuessSubmission(guess: string | number) {
     const result = currentRound.submitGuess(guess);
 
     if (!result.accepted) {
@@ -828,7 +828,7 @@ export function CharacterGamePage({
     <form className="search-box" aria-label="Submit a guess" onSubmit={handleSubmit}>
       <span>{isQuoteMode ? 'Quote guess' : 'Character guess'}</span>
       <CharacterSearchInput characters={guessableCharacters} query={query} onQueryChange={setQuery}
-        onPick={character => handleGuessSubmission(character.displayName)} inputRef={searchInputRef}
+        onPick={character => handleGuessSubmission(character.id)} inputRef={searchInputRef}
         inputProps={{ 'aria-label': isQuoteMode ? 'Quote guess' : 'Character guess', placeholder: searchPlaceholder,
           autoFocus: isTemporaryGame, disabled: isLoading || !!error || isComplete || isUnavailable }}>
           <button
@@ -1098,6 +1098,7 @@ export function CharacterGamePage({
 
 function buildSolvedCharacterRow(game: NonNullable<CurrentUniverseGame>): CharacterGameRow {
   return {
+    id: game.answerCharacter.id,
     name: game.answerCharacter.displayName || 'ERROR',
     portraitUrl: game.answerCharacter.portraitUrl ?? null,
     cells: game.attributeDefinitions.map((definition) => compareAttributeValue(

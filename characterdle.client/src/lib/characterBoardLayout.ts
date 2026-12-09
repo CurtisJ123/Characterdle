@@ -1,8 +1,9 @@
 import type { UniverseAttributeDefinition } from '../types/universeGame';
 
-const IDENTITY_GROUP_KEY = 'species-gender';
-const IDENTITY_ATTRIBUTE_ORDER = ['species', 'gender'] as const;
-const IDENTITY_ATTRIBUTE_KEYS = new Set<string>(IDENTITY_ATTRIBUTE_ORDER);
+const pairs = [
+  { key: 'species-gender', label: 'Identity', keys: ['species', 'gender'] },
+  { key: 'status-show', label: 'Status / Show', keys: ['alive', 'show'] },
+];
 
 export interface CharacterBoardAttributeEntry {
   definition: UniverseAttributeDefinition;
@@ -12,7 +13,7 @@ export interface CharacterBoardAttributeEntry {
 export interface CharacterBoardAttributeGroup {
   entries: CharacterBoardAttributeEntry[];
   key: string;
-  kind: 'attribute' | 'identity';
+  kind: 'attribute' | 'split';
   label: string;
 }
 
@@ -23,38 +24,20 @@ function normalizeAttributeKey(key: string): string {
 export function getCharacterBoardAttributeGroups(
   definitions: UniverseAttributeDefinition[],
 ): CharacterBoardAttributeGroup[] {
-  const identityEntries = IDENTITY_ATTRIBUTE_ORDER
-    .map((key) => {
-      const index = definitions.findIndex(
-        (definition) => normalizeAttributeKey(definition.key) === key,
-      );
-
-      return index >= 0
-        ? { definition: definitions[index], index }
-        : null;
-    })
-    .filter((entry): entry is CharacterBoardAttributeEntry => entry !== null);
-
-  if (identityEntries.length !== IDENTITY_ATTRIBUTE_ORDER.length) {
-    return definitions.map((definition, index) => ({
-      entries: [{ definition, index }],
-      key: definition.key,
-      kind: 'attribute' as const,
-      label: definition.label,
-    }));
-  }
-
-  const firstIdentityIndex = Math.min(...identityEntries.map((entry) => entry.index));
-
-  return definitions.flatMap<CharacterBoardAttributeGroup>((definition, index) => {
-    const normalizedKey = normalizeAttributeKey(definition.key);
-
-    if (IDENTITY_ATTRIBUTE_KEYS.has(normalizedKey)) {
-      return index === firstIdentityIndex
-        ? [{ entries: identityEntries, key: IDENTITY_GROUP_KEY, kind: 'identity' as const, label: 'Identity' }]
-        : [];
+  const entries = definitions.map((definition, index) => ({ definition, index }));
+  const groups = new Map<number, CharacterBoardAttributeGroup>();
+  for (const pair of pairs) {
+    const members = pair.keys.map(key => entries.find(e => normalizeAttributeKey(e.definition.key) === key));
+    const [top, bottom] = members;
+    if (top && bottom) {
+      const group: CharacterBoardAttributeGroup = { key: pair.key, label: pair.label, kind: 'split', entries: [top, bottom] };
+      groups.set(top.index, group);
+      groups.set(bottom.index, group);
     }
-
+  }
+  return entries.flatMap<CharacterBoardAttributeGroup>(({ definition, index }) => {
+    const group = groups.get(index);
+    if (group) return index === Math.min(...group.entries.map(e => e.index)) ? [group] : [];
     return [{
       entries: [{ definition, index }],
       key: definition.key,

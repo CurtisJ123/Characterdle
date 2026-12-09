@@ -47,6 +47,7 @@ const hintPriorityLookup = new Map<string, number>(
 
 function buildRow(character: UniverseCharacter, answer: UniverseCharacter, game: CurrentUniverseGame): CharacterGameRow {
   return {
+    id: character.id,
     name: character.displayName || 'ERROR',
     portraitUrl: character.portraitUrl ?? null,
     cells: game.attributeDefinitions.map((definition, index) => {
@@ -501,7 +502,7 @@ export function useCharacterGame(
     setCompletionRecorded(true);
   }, [completionRecorded, game, isAggregateUpdateEligible, isSolved, isStatsEligible, totalGuessCount, isReady]);
 
-  function submitGuess(query: string): SubmitGuessResult {
+  function submitGuess(query: string | number): SubmitGuessResult {
     if (!isReady || !game) {
       return {
         accepted: false,
@@ -524,7 +525,7 @@ export function useCharacterGame(
 
     if (!match.character) {
       setMessage(match.reason === 'ambiguous'
-        ? 'More than one match.'
+        ? 'More than one match. Choose a portrait.'
         : 'No match.');
 
       return {

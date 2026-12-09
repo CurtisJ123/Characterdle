@@ -1,30 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compareAttributeValue, formatAttributeValue, qualifySeasonAttributes } from '../src/lib/universeAttributes.ts';
+import { compareAttributeValue, formatAttributeValue, withShowAttribute } from '../src/lib/universeAttributes.ts';
+import { getCharacterBoardAttributeGroups } from '../src/lib/characterBoardLayout.ts';
 import type { UniverseAttributeDefinition } from '../src/types/universeGame.ts';
 
 const roles: UniverseAttributeDefinition = { key: 'occupation', label: 'Roles', kind: 'list', emptyLabel: 'ERROR' };
 
 for (const key of ['debutSeason', 'lastSeason']) {
-  test(`${key} follows story order, then season within each show`, () => {
+  test(`${key} compares only the season number, even across different shows`, () => {
     const def = { key, label: key, kind: 'number' } as const;
-    const clue = (show: string, n: number) => qualifySeasonAttributes({ [key]: n }, show)[key];
-    const ordered = [clue('hotd', 1), clue('hotd', 3), clue('akotsk', 1), clue('got', 1), clue('got', 8)];
-    for (const [i, guess] of ordered.entries()) {
-      for (const [j, answer] of ordered.entries()) {
+    for (const i of [1, 3, 8]) {
+      const guess = withShowAttribute({ [key]: i }, 'got')[key];
+      for (const j of [1, 3, 8]) {
+        const answer = withShowAttribute({ [key]: j }, 'hotd')[key];
         const result = compareAttributeValue(def, guess, answer);
         assert.equal(result.tone, i === j ? 'correct' : 'neutral');
         assert.equal(result.indicator?.direction, i < j ? 'up' : i > j ? 'down' : undefined);
         assert.equal(result.indicator?.value ?? result.label, formatAttributeValue(def, guess));
       }
     }
-    assert.deepEqual(ordered.map(v => formatAttributeValue(def, v)), ['HOTD S1','HOTD S3','KOTSK S1','GOT S1','GOT S8']);
-    assert.equal(compareAttributeValue(def, clue('got', 1), clue('hotd', 3)).label, 'GOT S1. Answer is earlier.');
-    assert.equal(compareAttributeValue(def, clue('unknown', 1), clue('got', 1)).indicator, undefined);
-    assert.equal(compareAttributeValue(def, 1, clue('got', 1)).tone, 'neutral');
-    assert.equal(compareAttributeValue(def, 1, 2).indicator?.value, '1');
   });
 }
+
+test('status and show are independently graded and stacked even without an identity column', () => {
+  const status = { key: 'alive', kind: 'boolean', label: 'Status' } as const;
+  const show = { key: 'show', kind: 'string', label: 'Show' } as const;
+  assert.equal(compareAttributeValue(status, true, true).tone, 'correct');
+  assert.equal(compareAttributeValue(show, 'HOTD', 'GOT').tone, 'neutral');
+  assert.equal(compareAttributeValue(status, true, false).tone, 'neutral');
+  assert.equal(compareAttributeValue(show, 'HOTD', 'HOTD').tone, 'correct');
+  assert.equal(withShowAttribute({}, 'akotsk').show, 'KOTSK');
+  assert.deepEqual(withShowAttribute({}, null), {});
+  assert.deepEqual(getCharacterBoardAttributeGroups([show, status])[0].entries.map(e => e.definition.key), ['alive','show']);
+  assert.equal(getCharacterBoardAttributeGroups([status])[0].kind, 'attribute');
+});
 
 test('role hints and guess cells preserve the database order, including later admin changes', () => {
   const original = ['King', 'Lord Commander', "Night's Watch"];

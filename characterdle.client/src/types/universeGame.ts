@@ -2,12 +2,7 @@ import type { CharacterAttribute, GameMode } from './game';
 
 export type UniverseAttributeKind = 'string' | 'number' | 'boolean' | 'list';
 
-export interface SeriesSeason {
-  show: string;
-  season: number;
-}
-
-export type UniverseAttributeValue = string | number | boolean | string[] | SeriesSeason;
+export type UniverseAttributeValue = string | number | boolean | string[];
 
 export interface UniverseAttributeDefinition {
   key: string;
@@ -72,6 +67,7 @@ export interface PreviousUniverseGamesState {
 }
 
 export interface CharacterGameRow {
+  id: number;
   name: string;
   portraitUrl?: string | null;
   cells: CharacterAttribute[];
@@ -133,7 +129,7 @@ export interface GameRoundState<RowType> {
   resetGame: () => void;
   rows: RowType[];
   status: CharacterGameStatus;
-  submitGuess: (query: string) => SubmitGuessResult;
+  submitGuess: (query: string | number) => SubmitGuessResult;
 }
 
 export interface SubmitGuessResult {

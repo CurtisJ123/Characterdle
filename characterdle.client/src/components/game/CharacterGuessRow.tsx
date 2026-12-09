@@ -30,7 +30,7 @@ export function CharacterGuessRow({
         <strong>{guess.name}</strong>
       </div>
       {attributeGroups.map((group) => {
-        if (group.kind === 'identity') {
+        if (group.kind === 'split') {
           const identityLabels = group.entries.map(({ index }) => (
             guess.cells[index]?.label ?? 'ERROR'
           ));
@@ -39,7 +39,7 @@ export function CharacterGuessRow({
           return (
             <div
               key={`${guess.name}-${group.key}`}
-              className="guess-attribute-cell guess-attribute-cell--identity"
+              className={`guess-attribute-cell guess-attribute-cell--split guess-attribute-cell--${group.key}`}
             >
               <span className="guess-attribute-heading">{group.label}</span>
               <div

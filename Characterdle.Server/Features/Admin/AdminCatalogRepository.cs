@@ -33,7 +33,11 @@ public sealed class AdminCatalogRepository(NpgsqlDataSource dataSource) : IAdmin
         await using (var reader = await cmd.ExecuteReaderAsync(ct))
             while (await reader.ReadAsync(ct)) characters.Add(new(reader.GetInt64(0), reader.GetString(1)));
         var episodes = new List<AdminEpisode>();
-        await using (var cmd = dataSource.CreateCommand("select id, season_number, episode_number, title from public.\"GOTEpisodeTitles\" order by season_number, episode_number, id"))
+        // The quote editor is GOT-only until it can select an episode by series.
+        await using (var cmd = dataSource.CreateCommand("""
+            select id, season_number, episode_number, title from public."GOTEpisodeTitles" t
+            where coalesce(to_jsonb(t)->>'show', 'got') = 'got' order by season_number, episode_number, id
+            """))
         await using (var reader = await cmd.ExecuteReaderAsync(ct))
             while (await reader.ReadAsync(ct)) episodes.Add(new(reader.GetInt64(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetString(3)));
         return new(characters, episodes);
@@ -103,8 +107,9 @@ public sealed class AdminCatalogRepository(NpgsqlDataSource dataSource) : IAdmin
         if (r.EpisodeTitleId is { } episodeId)
         {
             await using var episode = new NpgsqlCommand("""
-                select id from public."GOTEpisodeTitles"
-                where id = @id and season_number = @season and episode_number = @episode for share
+                select id from public."GOTEpisodeTitles" t
+                where id = @id and season_number = @season and episode_number = @episode
+                  and coalesce(to_jsonb(t)->>'show', 'got') = 'got' for share
                 """, connection, transaction);
             episode.Parameters.AddWithValue("id", episodeId);
             episode.Parameters.AddWithValue("season", r.SeasonNumber);

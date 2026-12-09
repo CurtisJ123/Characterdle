@@ -8,7 +8,7 @@ import type {
   UniverseCharacter,
 } from '../types/universeGame';
 import { buildApiUrl } from '../lib/runtimeConfig';
-import { qualifySeasonAttributes } from '../lib/universeAttributes';
+import { withShowAttribute } from '../lib/universeAttributes';
 
 const universeGameRequests = new Map<string, Promise<CurrentUniverseGame>>();
 const previousUniverseGamesRequests = new Map<string, Promise<PreviousUniverseGames>>();
@@ -311,7 +311,7 @@ function mapCharacter(payload: UniverseCharacterPayload): UniverseCharacter {
   return {
     canGuess: payload.canGuess !== false,
     aliases: payload.aliases,
-    attributes: qualifySeasonAttributes(payload.attributes, payload.show),
+    attributes: withShowAttribute(payload.attributes, payload.show),
     displayName: payload.displayName,
     id: payload.id,
     portraitUrl: payload.portraitUrl ?? null,
@@ -327,8 +327,12 @@ function mapCompletedGameStats(payload: CompletedGameStatsPayload): CompletedGam
 }
 
 function mapCurrentUniverseGame(payload: CurrentUniverseGamePayload): CurrentUniverseGame {
+  const attributeDefinitions = payload.attributeDefinitions.map(mapAttributeDefinition);
+  if (payload.answerCharacter.show && !attributeDefinitions.some(def => def.key === 'show')) {
+    attributeDefinitions.push({ key: 'show', label: 'Show', kind: 'string', emptyLabel: 'Unknown' });
+  }
   return {
-    attributeDefinitions: payload.attributeDefinitions.map(mapAttributeDefinition),
+    attributeDefinitions,
     answerCharacter: mapCharacter(payload.answerCharacter),
     characterStats: mapCompletedGameStats(payload.characterStats),
     dateTime: payload.dateTime,

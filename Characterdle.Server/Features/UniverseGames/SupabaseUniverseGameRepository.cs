@@ -23,10 +23,13 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
 
         while (await reader.ReadAsync(cancellationToken))
         {
+            var portrait = PrequelPortraits.Resolve(reader.IsDBNull(2) ? null : reader.GetString(2),
+                reader.IsDBNull(3) ? null : reader.GetString(3));
+            if (portrait is null) continue;
             characters.Add(new UniverseCharacterAvatarOptionResponse(
                 reader.GetInt64(0),
                 reader.GetString(1),
-                reader.GetString(2)));
+                portrait));
         }
 
         return characters;
@@ -34,10 +37,10 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
 
     internal static string BuildAvatarOptionsQuery(UniverseDefinition universe) =>
         $"""
-        select characters.id, characters.display_name, characters.portrait_url
+        select characters.id, characters.display_name, characters.portrait_url,
+               {PrequelPortraits.KeyProjection(universe, "characters")}
         from {universe.CharacterTableName} as characters
-        where characters.portrait_url is not null and btrim(characters.portrait_url) <> ''
-        order by characters.display_name;
+        order by characters.display_name, characters.id;
         """;
 
     public async Task<DateTime?> GetMostRecentGameDateTimeUtcAsync(
@@ -634,6 +637,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         columns.Add(universe.Id == "got"
             ? $"coalesce(to_jsonb({tableAlias})->>'show', 'got') as character_show"
             : "null::text as character_show");
+        columns.Add(PrequelPortraits.KeyProjection(universe, tableAlias));
 
         return string.Join($",\n{indent}", columns);
     }
@@ -664,7 +668,8 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             reader.GetInt64(offset),
             reader.GetString(offset + 1),
             reader.GetFieldValue<string[]>(offset + 2),
-            reader.IsDBNull(offset + 3) ? null : reader.GetString(offset + 3),
+            PrequelPortraits.Resolve(reader.IsDBNull(offset + 3) ? null : reader.GetString(offset + 3),
+                reader.IsDBNull(offset + 7 + attributeDefinitions.Count) ? null : reader.GetString(offset + 7 + attributeDefinitions.Count)),
             attributes,
             UniverseCharacterEligibility.CanGuess(
                 reader.GetBoolean(offset + 4 + attributeDefinitions.Count),
