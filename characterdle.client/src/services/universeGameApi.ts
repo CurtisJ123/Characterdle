@@ -69,6 +69,7 @@ interface CurrentUniverseGamePayload {
   attributeDefinitions: UniverseAttributeDefinitionPayload[];
   answerCharacter: UniverseCharacterPayload;
   quotePrompt: {
+    show?: string | null;
     characterId: number;
     episodeNumber: number;
     episodeTitle?: string | null;
@@ -340,6 +341,7 @@ function mapCurrentUniverseGame(payload: CurrentUniverseGamePayload): CurrentUni
     id: payload.id,
     quotePrompt: payload.quotePrompt
       ? {
+        show: payload.quotePrompt.show ?? null,
         characterId: payload.quotePrompt.characterId,
         episodeNumber: payload.quotePrompt.episodeNumber,
         episodeTitle: payload.quotePrompt.episodeTitle ?? null,

@@ -5,11 +5,11 @@ export function buildQuoteGameData(game: CurrentUniverseGame | null): QuoteGameD
     return null;
   }
 
-  const answerCharacter = game.characters.find((character) => character.id === game.quotePrompt?.characterId)
-    ?? game.answerCharacter;
+  const speaker = game.characters.find((character) => character.id === game.quotePrompt?.characterId);
+  const speakerShow = speaker?.attributes.show;
 
   return {
-    answerCharacter,
+    answerCharacter: speaker ?? game.answerCharacter,
     attributeDefinitions: game.attributeDefinitions,
     characters: game.characters,
     completedGameStats: game.quoteStats ?? {
@@ -19,12 +19,9 @@ export function buildQuoteGameData(game: CurrentUniverseGame | null): QuoteGameD
     },
     gameId: game.id,
     prompt: {
-      characterId: game.quotePrompt.characterId,
-      episodeNumber: game.quotePrompt.episodeNumber,
-      episodeTitle: game.quotePrompt.episodeTitle ?? null,
-      id: String(game.quotePrompt.id),
-      seasonNumber: game.quotePrompt.seasonNumber,
-      text: game.quotePrompt.text,
+      ...game.quotePrompt,
+      // Older GOT quotes can have season and episode numbers without a linked episode.
+      show: game.quotePrompt.show ?? (typeof speakerShow === 'string' ? speakerShow : game.universeId === 'got' ? 'got' : null),
     },
     universeId: game.universeId,
     universeName: game.universeName,

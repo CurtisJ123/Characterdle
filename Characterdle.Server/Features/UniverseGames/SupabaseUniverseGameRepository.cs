@@ -220,19 +220,6 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
     {
         var hasQuoteTable = !string.IsNullOrWhiteSpace(universe.QuoteTableName);
         var hasEpisodeTitleTable = hasQuoteTable && !string.IsNullOrWhiteSpace(universe.EpisodeTitleTableName);
-        var episodeTitleProjection = hasEpisodeTitleTable
-            ? "episode_titles.title"
-            : "null::text";
-        var quoteProjection = !hasQuoteTable
-            ? "null::bigint as quote_id,\n              null::bigint as quote_character_id,\n              null::text as quote_text,\n              null::integer as quote_season_number,\n              null::integer as quote_episode_number,\n              null::text as quote_episode_title,"
-            : $"""
-              quotes.id as quote_id,
-              quotes.character_id as quote_character_id,
-              quotes.quote_text,
-              quotes.season_number,
-              quotes.episode_number,
-              {episodeTitleProjection} as quote_episode_title,
-            """;
         var quoteJoin = !hasQuoteTable
             ? string.Empty
             : $"""
@@ -251,7 +238,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             select
               games.id,
               games.datetime,
-              {quoteProjection}
+              {BuildQuoteProjection(hasQuoteTable, hasEpisodeTitleTable)},
               {BuildCharacterSelectProjection("characters", universe)}
             from {universe.GameTableName} as games
             join {universe.CharacterTableName} as characters
@@ -275,7 +262,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         var resolvedGameId = gameReader.GetInt64(0);
         var playedAt = gameReader.GetDateTime(1);
         var quotePrompt = ReadQuotePrompt(gameReader, 2);
-        var answerCharacter = ReadCharacter(gameReader, 8, universe.AttributeDefinitions, resolvedGameId);
+        var answerCharacter = ReadCharacter(gameReader, gameReader.GetOrdinal("quote_show") + 1, universe.AttributeDefinitions, resolvedGameId);
 
         await gameReader.CloseAsync();
 
@@ -589,9 +576,6 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
     internal static string BuildRandomQuoteQuery(UniverseDefinition universe)
     {
         var hasEpisodeTitleTable = !string.IsNullOrWhiteSpace(universe.EpisodeTitleTableName);
-        var episodeTitleProjection = hasEpisodeTitleTable
-            ? "episode_titles.title"
-            : "null::text";
         var episodeTitleJoin = hasEpisodeTitleTable
             ? $"""
             left join {universe.EpisodeTitleTableName} as episode_titles
@@ -601,18 +585,29 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         return
             $"""
             select
-              quotes.id,
-              quotes.character_id,
-              quotes.quote_text,
-              quotes.season_number,
-              quotes.episode_number,
-              {episodeTitleProjection} as episode_title
+              {BuildQuoteProjection(true, hasEpisodeTitleTable)}
             from {universe.QuoteTableName} as quotes
             join {universe.CharacterTableName} as speakers
               on speakers.id = quotes.character_id and speakers.is_active
             {episodeTitleJoin}
             order by random()
             limit 1;
+            """;
+    }
+
+    private static string BuildQuoteProjection(bool hasQuoteTable, bool hasEpisodeTitleTable)
+    {
+        if (!hasQuoteTable) return """
+            null::bigint as quote_id, null::bigint as quote_character_id, null::text as quote_text,
+            null::integer as season_number, null::integer as episode_number,
+            null::text as quote_episode_title, null::text as quote_show
+            """;
+
+        return $"""
+            quotes.id as quote_id, quotes.character_id as quote_character_id, quotes.quote_text,
+            quotes.season_number, quotes.episode_number,
+            {(hasEpisodeTitleTable ? "episode_titles.title" : "null::text")} as quote_episode_title,
+            {(hasEpisodeTitleTable ? "to_jsonb(episode_titles)->>'show'" : "null::text")} as quote_show
             """;
     }
 
@@ -695,6 +690,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             reader.GetString(offset + 2),
             reader.GetInt32(offset + 3),
             reader.GetInt32(offset + 4),
-            reader.IsDBNull(offset + 5) ? null : reader.GetString(offset + 5));
+            reader.IsDBNull(offset + 5) ? null : reader.GetString(offset + 5),
+            reader.IsDBNull(offset + 6) ? null : reader.GetString(offset + 6));
     }
 }

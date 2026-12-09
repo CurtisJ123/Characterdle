@@ -89,6 +89,7 @@ export interface CharacterGameHint {
 export type CharacterGameStatus = 'playing' | 'won' | 'lost';
 
 export interface QuotePrompt {
+  show?: string | null;
   characterId: number;
   episodeNumber: number;
   episodeTitle?: string | null;

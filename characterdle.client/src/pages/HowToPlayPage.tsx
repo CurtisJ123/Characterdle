@@ -37,9 +37,10 @@ export function HowToPlayPage({ onNavigate }: HowToPlayPageProps) {
           <p className="eyebrow">How To Play</p>
           <h1>Learn the daily Characterdle loop.</h1>
           <p className="muted-copy">
-            Characterdle is a Wordle-inspired Game of Thrones guessing game with three daily modes.
-            Start with the <RouteLink href="/got">character guessing game</RouteLink>, identify a quote&apos;s
-            speaker, or arrange five events in Episode Ladder.
+            Characterdle is a Wordle-inspired Game of Thrones guessing game. The daily{' '}
+            <RouteLink href="/got">character guessing game</RouteLink> and <RouteLink href="/got/game/quote">quote game</RouteLink>{' '}
+            draw from Game of Thrones (GOT), House of the Dragon (HOTD), and A Knight of the Seven Kingdoms (KOTSK).
+            Episode Ladder uses Game of Thrones only.
           </p>
         </div>
 
@@ -60,8 +61,7 @@ export function HowToPlayPage({ onNavigate }: HowToPlayPageProps) {
           <p>
             In Wordle, feedback tells you which letters are in the answer and where they belong.
             In Characterdle, you guess a whole character and compare their attributes with the hidden
-            character. A matching house or role helps narrow the answer, while season arrows tell you
-            whether to look earlier or later in the show. You are not solving a five-letter word.
+            character. A matching house or role helps narrow the answer even when your guess is from a different show.
           </p>
         </article>
 
@@ -69,10 +69,10 @@ export function HowToPlayPage({ onNavigate }: HowToPlayPageProps) {
           <p className="card-kicker">Character Game</p>
           <h2>Deduce the hidden character</h2>
           <ol className="informational-list">
-            <li>Type a Game of Thrones name and submit it as a guess.</li>
-            <li>Read the comparison row to see how your guess matches by gender, species, house, role, debut season, last season, and status.</li>
-            <li>Use the season arrows to tell whether the hidden answer appears earlier or later than your guess.</li>
-            <li>Keep narrowing the field until every attribute lines up and you identify the correct character.</li>
+            <li>Guess a character from any of the three shows. If two characters share a name, pick the portrait you mean.</li>
+            <li>Compare their identity, houses, roles, seasons, status, and show with the hidden character.</li>
+            <li>Debut Season and Last Season compare numbers, not shows. If both characters last appeared in season 3, Last Season turns green even if one is from HOTD and the other is from GOT. The Show tile is a separate clue.</li>
+            <li>An up arrow means the answer has a higher season number; a down arrow means lower. Neither arrow refers to the timeline between shows.</li>
           </ol>
         </article>
 
@@ -80,8 +80,8 @@ export function HowToPlayPage({ onNavigate }: HowToPlayPageProps) {
           <p className="card-kicker">Quote Game</p>
           <h2>Name the speaker</h2>
           <ol className="informational-list">
-            <li>Read the quote and guess which character said it in the show.</li>
-            <li>If you get stuck, hints can reveal episode context, role information, and the first letter.</li>
+            <li>Read the quote and guess who said it. The speaker can come from any of the three shows.</li>
+            <li>The episode hint gives you the show, season, and episode. For example, KOTSK &middot; S1 E1 means the first episode of A Knight of the Seven Kingdoms.</li>
             <li>The quote game is a separate daily board, so solving it adds to your profile and overall wins independently.</li>
           </ol>
         </article>
@@ -91,7 +91,7 @@ export function HowToPlayPage({ onNavigate }: HowToPlayPageProps) {
           <h2>Put the events in order</h2>
           <ol className="informational-list">
             <li>Open <RouteLink href="/got/game/episode_ladder">Episode Ladder</RouteLink> and choose Easy, Medium, Hard, Expert, or Impossible. Each has its own daily puzzle.</li>
-            <li>Arrange five events from earliest to latest, then select Check order. Each event comes from a different episode; flashbacks count by when they appear on screen.</li>
+            <li>Arrange five events from the original Game of Thrones series only, then select Check order. Each comes from a different episode. Order them by when they appear on screen, including flashbacks.</li>
             <li>Drop onto the middle of a card to swap, or between cards to insert. On mobile, use the drag handle.</li>
             <li>Green events are correct and lock in place. Yellow means one position away; grey means farther away. You have four attempts per difficulty.</li>
             <li>Easier puzzles spread events farther apart. Impossible uses five consecutive episodes.</li>

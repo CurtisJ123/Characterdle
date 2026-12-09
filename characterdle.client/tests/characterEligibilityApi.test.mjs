@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { build } from 'vite';
+import { buildQuoteGameData } from '../src/lib/quoteGameData.ts';
+import { formatQuoteEpisodeLabel } from '../src/lib/quotePrompt.ts';
 
 let api;
 before(async () => {
@@ -45,6 +47,33 @@ test('profile portrait options remain independent of guess eligibility', async t
   assert.deepEqual(await api.getUniverseCharacterAvatarOptions('got'), [
     { id: 345, displayName: 'Little Sam', portraitUrl: '/images/sam.webp' },
   ]);
+});
+
+test('quote hints use the linked episode show in scheduled and random games, even with identical episode numbers', async t => {
+  const speaker = { ...character, show: 'got' };
+  for (const [index, [show, title, label]] of [
+    ['got', 'Winter Is Coming', 'GOT'],
+    ['hotd', 'The Heirs of the Dragon', 'HOTD'],
+    ['akotsk', 'The Hedge Knight', 'KOTSK'],
+  ].entries()) {
+    const quotePrompt = { id: 73 + index, text: 'Test quote', characterId: speaker.id, show,
+      seasonNumber: 1, episodeNumber: 1, episodeTitle: title };
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ ...game, quotePrompt, answerCharacter: character, characters: [speaker] }));
+    for (const result of [await api.getUniverseGame('got', 201 + index), await api.getRandomUniverseGame('got', 'quote')]) {
+      assert.equal(formatQuoteEpisodeLabel(buildQuoteGameData(result).prompt), `${label} \u00b7 S1 E1 - ${title}`);
+    }
+  }
+});
+
+test('quotes without episode metadata use the speaker series or the legacy GOT catalog, not the daily character', async t => {
+  const answer = { ...character, id: 640, show: 'hotd' };
+  for (const [show, label] of [['akotsk', 'KOTSK'], [undefined, 'GOT']]) {
+    const quotePrompt = { id: 80, text: 'Test quote', characterId: character.id, seasonNumber: 2, episodeNumber: 4 };
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ ...game, quotePrompt, answerCharacter: answer,
+      characters: [answer, { ...character, show }] }));
+    const result = await api.getRandomUniverseGame('got', 'quote');
+    assert.equal(formatQuoteEpisodeLabel(buildQuoteGameData(result).prompt), `${label} \u00b7 S2 E4`);
+  }
 });
 
 test('archive and random games keep numeric seasons and add one independent show clue', async t => {

@@ -1,11 +1,12 @@
 import type { CharacterGameHint } from '../../types/universeGame';
+import { QUOTE_EPISODE_HINT_LABEL } from '../../lib/quotePrompt';
 
 interface QuoteHintPillsProps {
   hints: CharacterGameHint[];
 }
 
 const hintBlueprints = [
-  { id: 'quote-source', label: 'Season / Episode' },
+  { id: 'quote-source', label: QUOTE_EPISODE_HINT_LABEL },
   { id: 'quote-role', label: 'Role' },
   { id: 'first-letter', label: 'First Letter' },
 ];

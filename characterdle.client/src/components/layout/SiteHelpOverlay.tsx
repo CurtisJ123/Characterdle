@@ -48,11 +48,11 @@ export function SiteHelpOverlay({ isOpen, onClose, gameMode = 'character' }: Sit
 
         <div className="site-help-panel-copy">
           <p className="card-kicker">How To Play</p>
-          <h2>{isEpisodeLadder ? 'Episode Ladder' : 'Characterdle is a daily Game of Thrones guessing game.'}</h2>
+          <h2>{isEpisodeLadder ? 'Episode Ladder' : 'Character and Quote'}</h2>
           <p className="muted-copy">
             {isEpisodeLadder
-              ? 'Order five Game of Thrones events by episode, earliest to latest. Each event comes from a different episode. You have four attempts per difficulty.'
-              : 'Each day you can play a character round and a quote round. Use the clues, compare what you learn from each guess, and try to solve both boards before midnight.'}
+              ? 'Episode Ladder uses the original Game of Thrones series only. Order five events from different episodes, earliest to latest. You have four attempts per difficulty.'
+              : 'Both daily games draw from Game of Thrones (GOT), House of the Dragon (HOTD), and A Knight of the Seven Kingdoms (KOTSK).'}
           </p>
         </div>
 
@@ -89,8 +89,8 @@ export function SiteHelpOverlay({ isOpen, onClose, gameMode = 'character' }: Sit
           <section className="site-help-panel-section">
             <h3>Character game</h3>
             <ul>
-              <li>Guess the hidden Game of Thrones character by typing a name and submitting it.</li>
-              <li>Each row compares your guess across gender, species, house, role, debut season, last season, and status.</li>
+              <li>Guess a character from any of the three shows.</li>
+              <li>Debut Season and Last Season match by number: season 3 matches season 3 across shows. Arrows point to a higher or lower season number. The Show tile compares the series separately.</li>
               <li>Green means the attribute matches exactly. Yellow means it is close or partially correct.</li>
               <li>Use hints if you need help, but hinted rounds do not count toward ranked stats.</li>
             </ul>
@@ -100,7 +100,7 @@ export function SiteHelpOverlay({ isOpen, onClose, gameMode = 'character' }: Sit
             <h3>Quote game</h3>
             <ul>
               <li>Read the quote and guess who said it in the show.</li>
-              <li>Hints reveal extra information like season, role, and the first letter of the speaker.</li>
+              <li>The episode hint reveals the show, season, and episode. Other hints give the speaker&apos;s role and first letter.</li>
               <li>Winning daily rounds helps your leaderboard position and profile stats when you are signed in.</li>
             </ul>
           </section>
@@ -109,7 +109,7 @@ export function SiteHelpOverlay({ isOpen, onClose, gameMode = 'character' }: Sit
         <section className="site-help-panel-section site-help-panel-section--full">
           <h3>Daily flow</h3>
           <ul>
-            <li>Play today&apos;s Game of Thrones character game at <strong>Characterdle</strong>.</li>
+            <li>Episode Ladder is the only mode limited to Game of Thrones.</li>
             <li>Check the archive to replay older boards.</li>
             <li>Use the leaderboard and profile page to track wins, plays, completion, and average guesses.</li>
           </ul>

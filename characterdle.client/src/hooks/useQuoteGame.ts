@@ -4,7 +4,7 @@ import {
 } from '../lib/characterGameProgress';
 import { getAttemptNumber, mergeReplayProgress, prepareReplayProgress } from '../lib/gameReplay';
 import { resolveCharacterSearch } from '../lib/characterSearch';
-import { formatQuoteEpisodeLabel } from '../lib/quotePrompt';
+import { formatQuoteEpisodeLabel, QUOTE_EPISODE_HINT_LABEL } from '../lib/quotePrompt';
 import { compareAttributeValue, formatAttributeValue } from '../lib/universeAttributes';
 import type { PersistedGameResult } from '../types/profile';
 import type {
@@ -369,7 +369,7 @@ export function useQuoteGame(
         if (key === QUOTE_SOURCE_HINT_ID) {
           return {
             id: QUOTE_SOURCE_HINT_ID,
-            label: 'Season / Episode',
+            label: QUOTE_EPISODE_HINT_LABEL,
             value: formatQuoteEpisodeLabel(game.prompt),
           };
         }
