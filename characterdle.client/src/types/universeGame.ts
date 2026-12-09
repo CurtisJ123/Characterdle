@@ -67,6 +67,7 @@ export interface PreviousUniverseGamesState {
 }
 
 export interface CharacterGameRow {
+  id: number;
   name: string;
   portraitUrl?: string | null;
   cells: CharacterAttribute[];
@@ -88,6 +89,7 @@ export interface CharacterGameHint {
 export type CharacterGameStatus = 'playing' | 'won' | 'lost';
 
 export interface QuotePrompt {
+  show?: string | null;
   characterId: number;
   episodeNumber: number;
   episodeTitle?: string | null;
@@ -123,12 +125,11 @@ export interface GameRoundState<RowType> {
   hintActionLabel: string;
   hintCount: number;
   isSolved: boolean;
-  message: string | null;
   revealedHints: CharacterGameHint[];
   resetGame: () => void;
   rows: RowType[];
   status: CharacterGameStatus;
-  submitGuess: (query: string) => SubmitGuessResult;
+  submitGuess: (query: string | number) => SubmitGuessResult;
 }
 
 export interface SubmitGuessResult {

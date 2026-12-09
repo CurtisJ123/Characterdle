@@ -6,9 +6,9 @@ public sealed record AdminCharacter(long Id, string Version, string DisplayName,
     string Gender, string Species, string[] House, string[] Occupation, int DebutSeason, int LastSeason,
     bool Alive, string? PortraitUrl, bool IsActive = true);
 public sealed record AdminQuote(long Id, string Version, long CharacterId, string QuoteText,
-    int SeasonNumber, int EpisodeNumber, long? EpisodeTitleId);
-public sealed record AdminEpisode(long Id, int SeasonNumber, int EpisodeNumber, string Title);
-public sealed record AdminCharacterOption(long Id, string DisplayName);
+    int SeasonNumber, int EpisodeNumber, long? EpisodeTitleId, string Show = "got");
+public sealed record AdminEpisode(long Id, int SeasonNumber, int EpisodeNumber, string Title, string Show = "got");
+public sealed record AdminCharacterOption(long Id, string DisplayName, string Show = "got");
 public sealed record AdminCatalogOptions(IReadOnlyList<AdminCharacterOption> Characters, IReadOnlyList<AdminEpisode> Episodes);
 public sealed record SaveAdminCharacter(
     [property: JsonRequired] string ExpectedVersion, [property: JsonRequired] string DisplayName,
@@ -20,7 +20,7 @@ public sealed record SaveAdminCharacter(
 public sealed record SaveAdminQuote(
     [property: JsonRequired] string ExpectedVersion, [property: JsonRequired] long CharacterId,
     [property: JsonRequired] string QuoteText, [property: JsonRequired] int SeasonNumber,
-    [property: JsonRequired] int EpisodeNumber, [property: JsonRequired] long? EpisodeTitleId);
+    [property: JsonRequired] int EpisodeNumber, [property: JsonRequired] long? EpisodeTitleId, string Show = "got");
 
 public interface IAdminCatalogRepository
 {
@@ -63,8 +63,11 @@ public static class AdminCatalogValidation
         if (!Version(r.ExpectedVersion)) return "Reload the row before saving.";
         if (!ValidId(r.CharacterId) || (r.EpisodeTitleId is { } id && !ValidId(id))) return "Choose a valid character and episode.";
         if (!Text(r.QuoteText, 10000, true)) return "Quote must contain 1 to 10,000 characters without invalid control characters.";
-        var episodes = r.SeasonNumber switch { >= 1 and <= 6 => 10, 7 => 7, 8 => 6, _ => 0 };
-        if (r.EpisodeNumber < 1 || r.EpisodeNumber > episodes) return "Choose a valid Game of Thrones season and episode.";
+        if (r.Show is not ("got" or "hotd" or "akotsk")) return "Choose a valid show.";
+        if (r.SeasonNumber < 1 || r.EpisodeNumber < 1) return "Choose a valid season and episode.";
+        if (r.Show != "got" && r.EpisodeTitleId is null) return "Choose an episode from the selected show.";
+        if (r.Show == "got" && r.EpisodeNumber > (r.SeasonNumber switch { >= 1 and <= 6 => 10, 7 => 7, 8 => 6, _ => 0 }))
+            return "Choose a valid Game of Thrones season and episode.";
         return null;
     }
 }

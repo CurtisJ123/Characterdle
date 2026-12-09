@@ -8,4 +8,5 @@ public sealed record UniverseCharacterRecord(
     IReadOnlyList<string> Aliases,
     string? PortraitUrl,
     IReadOnlyDictionary<string, JsonElement> Attributes,
-    bool CanGuess = true);
+    bool CanGuess = true,
+    string? Show = null);

@@ -126,7 +126,8 @@ public sealed class EpisodeLadderRepository(NpgsqlDataSource dataSource, Univers
             with episodes as (
                 select season_number, episode_number, title,
                     row_number() over (order by season_number, episode_number)::int as episode_index
-                from public."GOTEpisodeTitles"
+                from public."GOTEpisodeTitles" t
+                where coalesce(to_jsonb(t)->>'show', 'got') = 'got'
             )
             select events.id, events.event_desc, characters.portrait_url,
                 events.season_number, events.episode_number, episodes.episode_index,
@@ -314,7 +315,7 @@ public sealed class EpisodeLadderRepository(NpgsqlDataSource dataSource, Univers
             join public."GOTEvents" events on events.id = selected.event_id
             join public."GOTEpisodeTitles" episodes using (season_number, episode_number)
             left join public."GOTCharacters" characters on characters.id = events.character_id
-            where ladder.game_id = @gameId
+            where ladder.game_id = @gameId and coalesce(to_jsonb(episodes)->>'show', 'got') = 'got'
             order by ladder.difficulty, array_position(ladder.initial_order, selected.correct_position::smallint);
             """;
         await using var command = new NpgsqlCommand(sql, connection, transaction);

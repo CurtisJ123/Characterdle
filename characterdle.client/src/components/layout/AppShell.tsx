@@ -483,14 +483,14 @@ export function AppShell({
       {currentPage === 'support' && <SupportPage onNavigate={onNavigate} />}
       {currentPage === 'updates' && <UpdatesPage key={currentPostSlug ?? 'list'} slug={currentPostSlug}
         token={session?.access_token ?? null} userId={user?.id} onLogin={() => onAuthNavigate('login')} />}
-      {currentPage === 'admin' && <AdminPage key={user?.id ?? 'guest'} token={session?.access_token ?? null} onLogin={() => onAuthNavigate('login')} />}
+      {currentPage === 'admin' && <AdminPage key={user?.id ?? 'guest'} userId={user?.id ?? null} token={session?.access_token ?? null} onLogin={() => onAuthNavigate('login')} />}
       {currentPage === 'about' && <AboutPage onNavigate={onNavigate} />}
       {currentPage === 'howToPlay' && <HowToPlayPage onNavigate={onNavigate} />}
       {currentPage === 'privacyPolicy' && <LegalDocumentPage onNavigate={onNavigate} page="privacyPolicy" />}
       {currentPage === 'termsOfService' && <LegalDocumentPage onNavigate={onNavigate} page="termsOfService" />}
       </ArchiveRouteGuard>
       </DeferredContent>
-      <SiteFooter onNavigate={onNavigate} />
+      <SiteFooter key={user?.id ?? 'guest'} onNavigate={onNavigate} reportToken={isAuthenticated ? session?.access_token : undefined} />
       {announcements.post && !billingRedirectStatus && (currentPage !== 'landing' || (!window.location.hash && !window.location.search)) && !['game', 'random', 'auth', 'admin', 'updates', 'premium'].includes(currentPage) && (
         <AnnouncementPopup key={`${user?.id ?? 'guest'}:${announcements.post.id}`} post={announcements.post}
           unread={announcements.unread} token={session?.access_token ?? null} userId={user?.id} onSeen={announcements.markSeen} onLogin={() => onAuthNavigate('login')} />

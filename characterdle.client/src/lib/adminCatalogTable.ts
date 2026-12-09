@@ -9,6 +9,8 @@ export interface CatalogColumn<Row> {
   max?: number;
   maxLength?: number;
   optional?: boolean;
+  derived?: boolean;
+  textSelect?: boolean;
   wide?: boolean;
   options?: (draft: CatalogDraft) => { value: string; label: string }[];
   change?: (draft: CatalogDraft, value: string) => CatalogDraft;
@@ -43,7 +45,7 @@ export function catalogPayload<Row>(draft: CatalogDraft, columns: readonly Catal
     const value = draft[column.key] ?? '';
     if (column.kind === 'list') return [column.key, value.split(/\r?\n/).map(item => item.trim()).filter(Boolean)];
     if (column.kind === 'boolean') return [column.key, value === 'true'];
-    if (column.kind === 'number' || column.kind === 'select') {
+    if (column.kind === 'number' || (column.kind === 'select' && !column.textSelect)) {
       if (!value && column.optional) return [column.key, null];
       const number = Number(value);
       if (!value || !Number.isSafeInteger(number)) throw new Error(`${column.label} must be a whole number.`);

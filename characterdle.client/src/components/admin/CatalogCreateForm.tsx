@@ -11,7 +11,7 @@ export function CatalogCreateForm<Row extends { id: number; version: string }>({
   const character = path === '/api/admin/got/characters';
   const [draft, setDraft] = useState<CatalogDraft>((): CatalogDraft => character
     ? { species: 'Human', house: 'Lowborn', debutSeason: '1', lastSeason: '1', isActive: 'true' }
-    : { seasonNumber: '1', episodeNumber: '1' });
+    : { show: 'got', seasonNumber: '1' });
   const [portrait, setPortrait] = useState<{ file: File; url: string } | null>(null);
   const previewUrl = useRef<string | null>(null);
   const [requestId] = useState(() => crypto.randomUUID());
@@ -64,7 +64,7 @@ export function CatalogCreateForm<Row extends { id: number; version: string }>({
   return <form className="admin-catalog-create" ref={form} onSubmit={event => { event.preventDefault(); void save(); }}>
     <h3>Add {character ? 'character' : 'quote'}</h3>
     <div className="admin-catalog-create-fields">
-      {columns.filter(column => column.kind !== 'readonly' && !(portrait && column.key === 'portraitUrl')).map(column =>
+      {columns.filter(column => column.kind !== 'readonly' && !column.derived && !(portrait && column.key === 'portraitUrl')).map(column =>
         <label key={column.key} className={column.kind === 'multiline' || column.kind === 'url' ? 'admin-catalog-create-wide' : undefined}>
           {column.label}<CatalogField column={column} draft={draft} setDraft={setDraft} label={`New ${column.label}`} disabled={busy} />
         </label>)}

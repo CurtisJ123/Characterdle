@@ -265,6 +265,10 @@ test('About and How to Play explain the Wordle connection and all three modes in
     assert.match(resolveSeo(routeForPath(pathname)).description, /Episode Ladder/);
   }
   const guide = await readFile(new URL('how-to-play.html', dist), 'utf8');
+  for (const rule of ['House of the Dragon (HOTD)', 'A Knight of the Seven Kingdoms (KOTSK)',
+    'Debut Season and Last Season compare numbers, not shows', 'Episode Ladder uses Game of Thrones only']) {
+    assert.ok(guide.includes(rule), rule);
+  }
   assert.match(guide, /four attempts per difficulty/);
   assert.match(guide, /60%, 40%, or 30%/);
   assert.match(guide, /any Episode Ladder difficulty to keep your streak/);

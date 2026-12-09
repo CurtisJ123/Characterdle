@@ -263,35 +263,11 @@
   clip: rect(0 0 0 0);
 }
 
-.search-input-stack {
-  position: relative;
-}
-
 .search-input-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 92px 92px;
   gap: 10px;
   align-items: stretch;
-}
-
-.search-box input {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
-  border-radius: var(--radius-control);
-  padding: 13px 16px;
-  color: var(--on-surface);
-  background: color-mix(in srgb, var(--surface-container-lowest) 88%, transparent);
-  font-size: 0.86rem;
-  outline: none;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 2%, transparent);
-}
-
-.search-box input:focus {
-  border-color: color-mix(in srgb, var(--primary) 54%, transparent);
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--primary) 8%, transparent),
-    0 0 18px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .search-submit,
@@ -311,6 +287,7 @@
 }
 
 .hint-trigger-tooltip {
+  display: none;
   position: absolute;
   top: calc(100% + 12px);
   right: 0;
@@ -327,12 +304,7 @@
       color-mix(in srgb, var(--surface-elevated) 98%, transparent)
     );
   box-shadow: 0 16px 40px color-mix(in srgb, var(--black) 34%, transparent);
-  opacity: 0;
   pointer-events: none;
-  transform: translateY(6px);
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease;
   font-size: 0.74rem;
   font-weight: 700;
   line-height: 1.45;
@@ -353,75 +325,14 @@
   transform: rotate(45deg);
 }
 
-.hint-trigger-wrap:hover .hint-trigger-tooltip,
 .hint-trigger-button:focus-visible + .hint-trigger-tooltip {
-  opacity: 1;
-  transform: translateY(0);
+  display: block;
 }
 
-.search-suggestions {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  left: 0;
-  z-index: 6;
-  display: grid;
-  gap: 8px;
-  max-height: 320px;
-  overflow-y: auto;
-  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
-  border-radius: var(--radius-soft);
-  padding: 8px;
-  background: color-mix(in srgb, var(--surface-container-lowest) 94%, transparent);
-  box-shadow: 0 14px 30px color-mix(in srgb, var(--black) 30%, transparent);
-  backdrop-filter: blur(10px);
-}
-
-.suggestion-row {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
-  border-radius: var(--radius-control);
-  padding: 8px 12px;
-  color: var(--on-surface);
-  background: color-mix(in srgb, var(--surface-container-highest) 72%, transparent);
-  text-align: left;
-}
-
-.suggestion-row:hover {
-  border-color: color-mix(in srgb, var(--primary) 48%, transparent);
-  background: color-mix(in srgb, var(--primary) 9%, transparent);
-}
-
-.suggestion-copy {
-  display: grid;
-  gap: 3px;
-}
-
-.suggestion-copy strong {
-  color: var(--on-surface);
-  font-size: 0.98rem;
-}
-
-.suggestion-copy small {
-  color: var(--on-surface-variant);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.search-feedback {
-  margin: -2px 2px 0;
-  color: color-mix(in srgb, var(--on-surface-variant) 84%, transparent);
-  font-family: var(--heading-font);
-  font-size: 0.78rem;
-  font-style: italic;
-  font-weight: 500;
-  letter-spacing: normal;
-  text-align: center;
-  text-transform: none;
+@media (hover: hover) {
+  .hint-trigger-wrap:hover .hint-trigger-tooltip {
+    display: block;
+  }
 }
 
 .game-board-shell {
@@ -472,23 +383,6 @@
     width: 100%;
   }
 
-  .hint-trigger-tooltip {
-    right: auto;
-    left: 50%;
-    width: min(260px, 86vw);
-    transform: translate(-50%, 6px);
-  }
-
-  .hint-trigger-tooltip::before {
-    right: auto;
-    left: 50%;
-    transform: translateX(-50%) rotate(45deg);
-  }
-
-  .hint-trigger-wrap:hover .hint-trigger-tooltip,
-  .hint-trigger-button:focus-visible + .hint-trigger-tooltip {
-    transform: translate(-50%, 0);
-  }
 }
 
 @media (max-width: 520px) {
@@ -627,43 +521,7 @@
   }
 
   .hint-trigger-tooltip {
-    right: 0;
-    left: auto;
     width: min(260px, calc(100vw - 32px));
-    transform: translateY(6px);
-  }
-
-  .hint-trigger-tooltip::before {
-    right: 28px;
-    left: auto;
-    transform: rotate(45deg);
-  }
-
-  .hint-trigger-wrap:hover .hint-trigger-tooltip,
-  .hint-trigger-button:focus-visible + .hint-trigger-tooltip {
-    transform: translateY(0);
-  }
-
-  .search-suggestions {
-    max-height: min(360px, 48vh);
-    gap: 6px;
-    padding: 6px;
-  }
-
-  .suggestion-row {
-    min-height: 72px;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 10px;
-    padding: 7px 10px;
-  }
-
-  .suggestion-copy strong {
-    font-size: 0.94rem;
-  }
-
-  .search-feedback {
-    margin-top: 2px;
-    line-height: 1.4;
   }
 
   .quote-mode-layout .quote-prompt-card + .search-box {

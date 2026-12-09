@@ -101,6 +101,20 @@ public sealed class CharacterEligibilityTests
     }
 
     [Fact]
+    public void BundledPortraitsResolveAndRoundTripOnlyForKnownCatalogKeys()
+    {
+        const string key = "akotsk:duncan-the-tall";
+        const string url = "/images/prequels/akotsk/duncan-the-tall.webp";
+        Assert.Equal(url, PrequelPortraits.Resolve(" ", key));
+        Assert.Equal(key, PrequelPortraits.KeyForUrl(url));
+        Assert.Equal("/custom.webp", PrequelPortraits.Resolve("/custom.webp", key));
+        Assert.Null(PrequelPortraits.Resolve(null, "hotd:unknown"));
+        Assert.Null(PrequelPortraits.KeyForUrl("/images/prequels/hotd/unknown.webp"));
+        Assert.Null(PrequelPortraits.KeyForUrl("https://example.com" + url));
+        Assert.Null(PrequelPortraits.Resolve(null, null));
+    }
+
+    [Fact]
     public void CharacterCreationDefaultsToActiveButSupportsInactiveDrafts()
     {
         var request = new NewAdminCharacter("Little Sam", [], "Male", "Human", ["Lowborn"], ["Child"], 3, 8, true, null);

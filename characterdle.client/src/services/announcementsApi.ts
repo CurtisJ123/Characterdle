@@ -23,6 +23,7 @@ export async function updatesRequest<T>(path: string, token: string | null = nul
       : response.status === 403 ? 'This area is restricted to administrators.'
         : response.status === 404 ? catalog ? 'This game content is no longer available.' : 'This post or comment is no longer available.'
           : response.status === 413 ? 'Images must be 5 MB or smaller.'
+          : path.includes('/bug-reports') ? 'Bug reports are temporarily unavailable. Please try again.'
           : players ? 'Player profiles are temporarily unavailable. Please try again.'
             : catalog ? 'Game content is temporarily unavailable. Please try again.' : 'Updates are temporarily unavailable. Please try again.';
     const problem = await response.json().catch(() => null) as { detail?: string; errors?: Record<string, string[]> } | null;

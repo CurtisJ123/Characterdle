@@ -8,7 +8,8 @@ export function useUniverseGame(
   accessToken: string | null,
   requestScope: string,
   enabled = true,
-): CurrentUniverseGameState {
+) {
+  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<CurrentUniverseGameState>({
     data: null,
     error: null,
@@ -64,7 +65,7 @@ export function useUniverseGame(
     return () => {
       isMounted = false;
     };
-  }, [accessToken, enabled, gameId, requestScope, universeId]);
+  }, [accessToken, attempt, enabled, gameId, requestScope, universeId]);
 
-  return state;
+  return { ...state, retry: () => setAttempt(n => n + 1) };
 }

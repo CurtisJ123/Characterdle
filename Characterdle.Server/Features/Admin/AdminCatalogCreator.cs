@@ -14,8 +14,9 @@ public sealed class AdminCatalogCreator(NpgsqlDataSource dataSource, IAdminPortr
         var commitStarted = false;
         try
         {
-            return await CreateAsync(request.RequestId, "character", Hash(request), "public.\"GOTCharacters\"",
-                CharacterColumns, Character, row => row.Id, async (connection, transaction) =>
+            return await InTransactionAsync((connection, transaction) => CreateOnceAsync(connection, transaction,
+                request.RequestId, "character", Hash(request), "public.\"GOTCharacters\"",
+                CharacterColumns, Character, row => row.Id, async () =>
                 {
                     var r = request.Character.AsEdit() with { DisplayName = request.Character.DisplayName.Trim() };
                     // Also serialize distinct submissions of the same name, before any upload.
@@ -45,7 +46,7 @@ public sealed class AdminCatalogCreator(NpgsqlDataSource dataSource, IAdminPortr
                     await using var reader = await cmd.ExecuteReaderAsync(ct);
                     await reader.ReadAsync(ct);
                     return Character(reader);
-                }, () => commitStarted = true, ct);
+                }, ct), () => commitStarted = true, ct);
         }
         catch
         {
@@ -64,28 +65,44 @@ public sealed class AdminCatalogCreator(NpgsqlDataSource dataSource, IAdminPortr
     }
 
     public Task<AdminQuote> CreateQuoteAsync(CreateAdminQuote request, CancellationToken ct) =>
-        CreateAsync(request.RequestId, "quote", Hash(request), "public.\"GOTQuotes\"", QuoteColumns, Quote, row => row.Id,
-            async (connection, transaction) =>
-            {
-                var r = request.Quote.AsEdit() with { QuoteText = request.Quote.QuoteText.Trim() };
-                await ValidateQuoteReferencesAsync(connection, transaction, r, ct);
-                await using var cmd = new NpgsqlCommand($"""
-                    insert into public."GOTQuotes" (character_id, quote_text, season_number, episode_number, episode_title_id)
-                    values (@character, @text, @season, @episode, @title)
-                    returning {QuoteColumns}
-                    """, connection, transaction);
-                QuoteParameters(cmd, r);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                await reader.ReadAsync(ct);
-                return Quote(reader);
-            }, () => { }, ct);
+        InTransactionAsync((connection, tx) => CreateQuoteOnceAsync(connection, tx, request, ct), () => { }, ct);
 
-    private async Task<T> CreateAsync<T>(Guid requestId, string kind, string hash, string table, string columns,
-        Func<NpgsqlDataReader, T> read, Func<T, long> id, Func<NpgsqlConnection, NpgsqlTransaction, Task<T>> insert,
+    internal static Task<AdminQuote> CreateQuoteOnceAsync(NpgsqlConnection connection, NpgsqlTransaction tx,
+        CreateAdminQuote request, CancellationToken ct) =>
+        CreateOnceAsync(connection, tx, request.RequestId, "quote", Hash(request), "public.\"GOTQuotes\"", QuoteColumns,
+            Quote, row => row.Id, () => InsertQuoteAsync(connection, tx, request.Quote, ct), ct);
+
+    private static async Task<AdminQuote> InsertQuoteAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        NewAdminQuote quote, CancellationToken ct)
+    {
+        var r = quote.AsEdit() with { QuoteText = quote.QuoteText.Trim() };
+        await ValidateQuoteReferencesAsync(connection, transaction, r, ct);
+        await using var cmd = new NpgsqlCommand($"""
+            insert into public."GOTQuotes" (character_id, quote_text, season_number, episode_number, episode_title_id)
+            values (@character, @text, @season, @episode, @title)
+            returning {QuoteColumns}
+            """, connection, transaction);
+        QuoteParameters(cmd, r);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        return Quote(reader);
+    }
+
+    private async Task<T> InTransactionAsync<T>(Func<NpgsqlConnection, NpgsqlTransaction, Task<T>> action,
         Action beforeCommit, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
+        var result = await action(connection, transaction);
+        beforeCommit();
+        await transaction.CommitAsync(ct);
+        return result;
+    }
+
+    private static async Task<T> CreateOnceAsync<T>(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid requestId, string kind, string hash, string table, string columns,
+        Func<NpgsqlDataReader, T> read, Func<T, long> id, Func<Task<T>> insert, CancellationToken ct)
+    {
         // Transaction-scoped lock protects retries across server instances, not just this process.
         await using (var gate = new NpgsqlCommand("select pg_advisory_xact_lock(hashtextextended(@key, 0))", connection, transaction))
         {
@@ -113,7 +130,7 @@ public sealed class AdminCatalogCreator(NpgsqlDataSource dataSource, IAdminPortr
             if (!await reader.ReadAsync(ct)) throw new AdminCatalogConflictException("The previously created row no longer exists. Refresh the catalog.");
             return read(reader);
         }
-        var row = await insert(connection, transaction);
+        var row = await insert();
         await using (var log = new NpgsqlCommand("""
             insert into public."AdminCatalogCreations" (request_id, resource_type, request_hash, resource_id)
             values (@key, @kind, @hash, @id)
@@ -125,8 +142,6 @@ public sealed class AdminCatalogCreator(NpgsqlDataSource dataSource, IAdminPortr
             log.Parameters.AddWithValue("id", id(row));
             await log.ExecuteNonQueryAsync(ct);
         }
-        beforeCommit();
-        await transaction.CommitAsync(ct);
         return row;
     }
 

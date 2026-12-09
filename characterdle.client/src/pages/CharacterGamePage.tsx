@@ -1,10 +1,10 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import calendarDaysIcon from '../assets/calendar-days-heroicons.svg';
 import lockClosedIcon from '../assets/lock-closed-heroicons.svg';
 import questionMarkCircleIcon from '../assets/question-mark-circle-heroicons.svg';
 import { CharacterGameBoard } from '../components/game/CharacterGameBoard';
 import { CharacterHintPanel } from '../components/game/CharacterHintPanel';
-import { CharacterPortrait } from '../components/game/CharacterPortrait';
+import { CharacterSearchInput } from '../components/game/CharacterSearchInput';
 import { GameComments } from '../components/game/GameComments';
 import { GameAction } from '../components/game/GameAction';
 import { QuoteGameBoard } from '../components/game/QuoteGameBoard';
@@ -25,7 +25,7 @@ import { useUniverse } from '../hooks/useUniverse';
 import { getAnonymousParticipantKey } from '../lib/anonymousParticipant';
 import { getCharacterBoardAttributeColumnCount } from '../lib/characterBoardLayout';
 import { getGameProgressOwnerKey, getRemoteGameOutcome } from '../lib/characterGameProgress';
-import { getOrderedCharacterPrefixMatches, getSuggestedCharacterGuess } from '../lib/characterSearch';
+import { getSuggestedCharacterGuess } from '../lib/characterSearch';
 import { enqueueUniverseGameResult, flushUniverseGameResultOutbox } from '../lib/gameResultOutbox';
 import { buildQuoteGameData } from '../lib/quoteGameData';
 import { formatQuoteEpisodeLabel } from '../lib/quotePrompt';
@@ -33,7 +33,7 @@ import { buildRoutePath } from '../lib/routePaths';
 import { compareAttributeValue } from '../lib/universeAttributes';
 import { createBillingCheckoutSession } from '../services/billingApi';
 import { trackUniverseGamePlay } from '../services/gamePlayTrackingApi';
-import { UniverseGameApiError } from '../services/universeGameApi';
+import { canRetryGameLoad, UniverseGameApiError } from '../services/universeGameApi';
 import type { GameMode } from '../types/game';
 import type { UniverseStreak } from '../types/leaderboard';
 import type { PremiumAccess } from '../types/premium';
@@ -86,7 +86,6 @@ export function CharacterGamePage({
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [showDelayedGuestSignupPrompt, setShowDelayedGuestSignupPrompt] = useState(false);
   const [query, setQuery] = useState('');
-  const deferredQuery = useDeferredValue(query);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const resultPanelRef = useRef<HTMLDivElement | null>(null);
   const pendingSubmissionKeysRef = useRef(new Set<string>());
@@ -152,9 +151,6 @@ export function CharacterGamePage({
   const guessableCharacters = currentCharacters.filter(
     (character) => character.canGuess !== false && !currentRound.guessedCharacterIds.includes(character.id),
   );
-  const matchingCharacters = deferredQuery
-    ? getOrderedCharacterPrefixMatches(guessableCharacters, deferredQuery).slice(0, 8)
-    : [];
 
   const attributeCount = getCharacterBoardAttributeColumnCount(data?.attributeDefinitions ?? []);
   const tableGridStyle = useMemo<CSSProperties>(() => {
@@ -642,7 +638,7 @@ export function CharacterGamePage({
     user,
   ]);
 
-  function handleGuessSubmission(guess: string) {
+  function handleGuessSubmission(guess: string | number) {
     const result = currentRound.submitGuess(guess);
 
     if (!result.accepted) {
@@ -831,18 +827,10 @@ export function CharacterGamePage({
   const searchForm = (
     <form className="search-box" aria-label="Submit a guess" onSubmit={handleSubmit}>
       <span>{isQuoteMode ? 'Quote guess' : 'Character guess'}</span>
-      <div className="search-input-stack">
-        <div className="search-input-row">
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={searchPlaceholder}
-            autoComplete="off"
-            autoFocus={isTemporaryGame}
-            disabled={isLoading || !!error || isComplete || isUnavailable}
-          />
+      <CharacterSearchInput characters={guessableCharacters} query={query} onQueryChange={setQuery}
+        onPick={character => handleGuessSubmission(character.id)} inputRef={searchInputRef}
+        inputProps={{ 'aria-label': isQuoteMode ? 'Quote guess' : 'Character guess', placeholder: searchPlaceholder,
+          autoFocus: isTemporaryGame, disabled: isLoading || !!error || isComplete || isUnavailable }}>
           <button
             className="primary-button search-submit"
             type="submit"
@@ -864,33 +852,7 @@ export function CharacterGamePage({
               {hintTooltipMessage}
             </span>
           </div>
-        </div>
-
-        {matchingCharacters.length > 0 && (
-          <div className="search-suggestions" aria-label="Matching characters">
-            {matchingCharacters.map((character) => (
-              <button
-                key={character.id}
-                className="suggestion-row"
-                type="button"
-                onClick={() => handleGuessSubmission(character.displayName)}
-              >
-                <CharacterPortrait character={character} variant="suggestion" />
-                <span className="suggestion-copy">
-                  <strong>{character.displayName}</strong>
-                  {character.aliases[0] && <small>{character.aliases[0]}</small>}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {currentRound.message && !isComplete && (
-        <p className="search-feedback" aria-live="polite">
-          {currentRound.message}
-        </p>
-      )}
+      </CharacterSearchInput>
     </form>
   );
 
@@ -1069,7 +1031,15 @@ export function CharacterGamePage({
           <section className="game-hero is-quote">
             <p className="eyebrow">{heroEyebrow}</p>
             <h1>{heroTitle}</h1>
-            <p className="error-copy">Quote game unavailable.</p>
+            {!isGameLoading && (error && canRetryGameLoad(error) ? (
+              <div role="alert">
+                <p className="error-copy">Couldn&apos;t load the quote game.</p>
+                <button type="button" className="secondary-button" onClick={fetchedGameState.retry}>Try again</button>
+              </div>
+            ) : (
+              <p className="error-copy">{error && !(error instanceof UniverseGameApiError && error.status === 404)
+                ? error.message : 'No quote is available for this game.'}</p>
+            ))}
           </section>
         </section>
       ) : (
@@ -1130,6 +1100,7 @@ export function CharacterGamePage({
 
 function buildSolvedCharacterRow(game: NonNullable<CurrentUniverseGame>): CharacterGameRow {
   return {
+    id: game.answerCharacter.id,
     name: game.answerCharacter.displayName || 'ERROR',
     portraitUrl: game.answerCharacter.portraitUrl ?? null,
     cells: game.attributeDefinitions.map((definition) => compareAttributeValue(

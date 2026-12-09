@@ -1,12 +1,21 @@
-import type { MouseEvent } from 'react';
+import { lazy, Suspense, useState, type MouseEvent } from 'react';
 import { buildRoutePath } from '../../lib/routePaths';
 import type { NavigateToPage } from '../../types/routes';
 
 interface SiteFooterProps {
   onNavigate?: NavigateToPage;
+  reportToken?: string;
 }
 
-export function SiteFooter({ onNavigate }: SiteFooterProps) {
+const BugReportDialog = lazy(() => import('../reports/BugReportDialog'));
+
+function ReportButton({ token }: { token: string }) {
+  const [open, setOpen] = useState(false);
+  return <><button type="button" className="site-footer-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>Report a bug</button>
+    {open && <Suspense fallback={null}><BugReportDialog token={token} onClose={() => setOpen(false)} /></Suspense>}</>;
+}
+
+export function SiteFooter({ onNavigate, reportToken }: SiteFooterProps) {
   function handleInternalNavigation(event: MouseEvent<HTMLAnchorElement>, page: Parameters<NavigateToPage>[0]) {
     if (!onNavigate) {
       return;
@@ -54,6 +63,7 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
           >
             Support
           </a>
+          {reportToken && <ReportButton token={reportToken} />}
           <a
             className="site-footer-link"
             href={buildRoutePath({ authMode: 'login', gameId: null, gameMode: 'character', page: 'privacyPolicy', universeId: null })}

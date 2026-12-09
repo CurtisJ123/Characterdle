@@ -32,7 +32,7 @@
   display: contents;
 }
 
-.guess-attribute-cell--identity {
+.guess-attribute-cell--split {
   min-width: 0;
   display: grid;
 }
@@ -118,7 +118,7 @@
   .guess-attribute-cell--house,
   .guess-attribute-cell--occupation,
   .guess-attribute-cell--alive,
-  .guess-attribute-cell--identity {
+  .guess-attribute-cell--split {
     grid-column: 1 / -1;
   }
 

@@ -162,11 +162,14 @@ public sealed class ProfileRepository(
               select 1
               from {universe.CharacterTableName} as characters
               where characters.portrait_url = @avatarUrl
+                 or (nullif(btrim(characters.portrait_url), '') is null
+                     and {PrequelPortraits.KeyProjection(universe, "characters")} = @bundledKey)
             );
             """;
 
         await using var command = dataSource.CreateCommand(sql);
         command.Parameters.AddWithValue("avatarUrl", avatarUrl);
+        command.Parameters.AddWithValue("bundledKey", NpgsqlDbType.Text, (object?)PrequelPortraits.KeyForUrl(avatarUrl) ?? DBNull.Value);
         return await command.ExecuteScalarAsync(cancellationToken) is true;
     }
 

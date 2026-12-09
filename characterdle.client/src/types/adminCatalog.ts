@@ -14,6 +14,7 @@ export interface AdminCharacter {
   portraitUrl: string | null;
 }
 export interface AdminQuote {
+  show: CatalogShow;
   id: number;
   version: string;
   characterId: number;
@@ -23,6 +24,7 @@ export interface AdminQuote {
   episodeTitleId: number | null;
 }
 export interface AdminCatalogOptions {
-  characters: { id: number; displayName: string }[];
-  episodes: { id: number; seasonNumber: number; episodeNumber: number; title: string }[];
+  characters: { id: number; displayName: string; show: CatalogShow }[];
+  episodes: { id: number; seasonNumber: number; episodeNumber: number; title: string; show: CatalogShow }[];
 }
+export type CatalogShow = 'got' | 'hotd' | 'akotsk';

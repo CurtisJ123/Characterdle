@@ -13,7 +13,8 @@ import type {
 
 const attributeHelpTextOverrides: Partial<Record<string, string>> = {
   alive: 'Character status at the end of their last present-day appearance.',
-  lastSeason: 'Last season seen alive, not including flashbacks.',
+  debutSeason: 'Season of first appearance. Arrows compare season numbers across all shows.',
+  lastSeason: 'Last season seen alive, excluding flashbacks. Arrows compare season numbers across all shows.',
 };
 
 function getAttributeHelpText(definition: UniverseAttributeDefinition): string | undefined {
@@ -107,7 +108,7 @@ export function CharacterGameBoard({
         {rows.length > 0 ? (
           rows.map((guess) => (
             <CharacterGuessRow
-              key={guess.name}
+              key={guess.id}
               attributeGroups={attributeGroups}
               getAttributeHelpText={getAttributeHelpText}
               gridStyle={gridStyle}

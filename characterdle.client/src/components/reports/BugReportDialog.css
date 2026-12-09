@@ -1,0 +1,17 @@
+.bug-report-dialog {
+  width: min(440px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow: auto;
+  margin: auto; padding: clamp(18px, 4vw, 30px); border-radius: var(--radius-control);
+  border: 1px solid var(--primary); background: var(--surface, #201f1c); color: var(--on-surface);
+}
+.bug-report-dialog::backdrop { background: rgb(0 0 0 / 68%); }
+.bug-report-dialog h2 { margin: 0 0 18px; }
+.bug-report-dialog fieldset { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.bug-report-dialog label { display: grid; gap: 6px; font-weight: 600; }
+.bug-report-dialog :is(select, textarea) { width: 100%; padding: 10px; font: inherit; color: inherit;
+  background: var(--surface, #201f1c); border: 1px solid var(--primary); border-radius: var(--radius-control); }
+.bug-report-dialog textarea { resize: vertical; }
+.bug-report-character { display: grid; gap: 6px; }
+.bug-report-character .search-suggestions { max-height: min(230px, 34dvh); }
+.bug-report-character .selected-note { float: right; color: var(--primary); }
+.bug-report-character label { display: block; }
+.bug-report-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

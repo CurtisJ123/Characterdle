@@ -23,10 +23,13 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
 
         while (await reader.ReadAsync(cancellationToken))
         {
+            var portrait = PrequelPortraits.Resolve(reader.IsDBNull(2) ? null : reader.GetString(2),
+                reader.IsDBNull(3) ? null : reader.GetString(3));
+            if (portrait is null) continue;
             characters.Add(new UniverseCharacterAvatarOptionResponse(
                 reader.GetInt64(0),
                 reader.GetString(1),
-                reader.GetString(2)));
+                portrait));
         }
 
         return characters;
@@ -34,10 +37,10 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
 
     internal static string BuildAvatarOptionsQuery(UniverseDefinition universe) =>
         $"""
-        select characters.id, characters.display_name, characters.portrait_url
+        select characters.id, characters.display_name, characters.portrait_url,
+               {PrequelPortraits.KeyProjection(universe, "characters")}
         from {universe.CharacterTableName} as characters
-        where characters.portrait_url is not null and btrim(characters.portrait_url) <> ''
-        order by characters.display_name;
+        order by characters.display_name, characters.id;
         """;
 
     public async Task<DateTime?> GetMostRecentGameDateTimeUtcAsync(
@@ -217,19 +220,6 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
     {
         var hasQuoteTable = !string.IsNullOrWhiteSpace(universe.QuoteTableName);
         var hasEpisodeTitleTable = hasQuoteTable && !string.IsNullOrWhiteSpace(universe.EpisodeTitleTableName);
-        var episodeTitleProjection = hasEpisodeTitleTable
-            ? "episode_titles.title"
-            : "null::text";
-        var quoteProjection = !hasQuoteTable
-            ? "null::bigint as quote_id,\n              null::bigint as quote_character_id,\n              null::text as quote_text,\n              null::integer as quote_season_number,\n              null::integer as quote_episode_number,\n              null::text as quote_episode_title,"
-            : $"""
-              quotes.id as quote_id,
-              quotes.character_id as quote_character_id,
-              quotes.quote_text,
-              quotes.season_number,
-              quotes.episode_number,
-              {episodeTitleProjection} as quote_episode_title,
-            """;
         var quoteJoin = !hasQuoteTable
             ? string.Empty
             : $"""
@@ -248,8 +238,8 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             select
               games.id,
               games.datetime,
-              {quoteProjection}
-              {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 2)}
+              {BuildQuoteProjection(hasQuoteTable, hasEpisodeTitleTable)},
+              {BuildCharacterSelectProjection("characters", universe)}
             from {universe.GameTableName} as games
             join {universe.CharacterTableName} as characters
               on characters.id = games.character_id
@@ -272,7 +262,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         var resolvedGameId = gameReader.GetInt64(0);
         var playedAt = gameReader.GetDateTime(1);
         var quotePrompt = ReadQuotePrompt(gameReader, 2);
-        var answerCharacter = ReadCharacter(gameReader, 8, universe.AttributeDefinitions, resolvedGameId);
+        var answerCharacter = ReadCharacter(gameReader, gameReader.GetOrdinal("quote_show") + 1, universe.AttributeDefinitions, resolvedGameId);
 
         await gameReader.CloseAsync();
 
@@ -503,7 +493,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         var charactersSql =
             $"""
             select
-              {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 0)}
+              {BuildCharacterSelectProjection("characters", universe)}
             from {universe.CharacterTableName} as characters
             order by characters.display_name;
             """;
@@ -536,7 +526,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
 
     internal static string BuildRandomCharacterQuery(UniverseDefinition universe) =>
         $"""
-        select {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 0)}
+        select {BuildCharacterSelectProjection("characters", universe)}
         from {universe.CharacterTableName} as characters
         where characters.is_active
         order by random()
@@ -551,7 +541,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         var sql =
             $"""
             select
-              {BuildCharacterSelectProjection("characters", universe.AttributeDefinitions, 0)}
+              {BuildCharacterSelectProjection("characters", universe)}
             from {universe.CharacterTableName} as characters
             where characters.id = @characterId
             limit 1;
@@ -586,9 +576,6 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
     internal static string BuildRandomQuoteQuery(UniverseDefinition universe)
     {
         var hasEpisodeTitleTable = !string.IsNullOrWhiteSpace(universe.EpisodeTitleTableName);
-        var episodeTitleProjection = hasEpisodeTitleTable
-            ? "episode_titles.title"
-            : "null::text";
         var episodeTitleJoin = hasEpisodeTitleTable
             ? $"""
             left join {universe.EpisodeTitleTableName} as episode_titles
@@ -598,12 +585,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
         return
             $"""
             select
-              quotes.id,
-              quotes.character_id,
-              quotes.quote_text,
-              quotes.season_number,
-              quotes.episode_number,
-              {episodeTitleProjection} as episode_title
+              {BuildQuoteProjection(true, hasEpisodeTitleTable)}
             from {universe.QuoteTableName} as quotes
             join {universe.CharacterTableName} as speakers
               on speakers.id = quotes.character_id and speakers.is_active
@@ -613,13 +595,28 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             """;
     }
 
-    private static string BuildCharacterSelectProjection(
-        string? tableAlias,
-        IReadOnlyList<UniverseAttributeDefinition> attributeDefinitions,
-        int indentationLevel)
+    private static string BuildQuoteProjection(bool hasQuoteTable, bool hasEpisodeTitleTable)
     {
-        var indent = new string(' ', indentationLevel == 0 ? 14 : 14);
-        var qualifiedPrefix = string.IsNullOrWhiteSpace(tableAlias) ? string.Empty : $"{tableAlias}.";
+        if (!hasQuoteTable) return """
+            null::bigint as quote_id, null::bigint as quote_character_id, null::text as quote_text,
+            null::integer as season_number, null::integer as episode_number,
+            null::text as quote_episode_title, null::text as quote_show
+            """;
+
+        return $"""
+            quotes.id as quote_id, quotes.character_id as quote_character_id, quotes.quote_text,
+            quotes.season_number, quotes.episode_number,
+            {(hasEpisodeTitleTable ? "episode_titles.title" : "null::text")} as quote_episode_title,
+            {(hasEpisodeTitleTable ? "to_jsonb(episode_titles)->>'show'" : "null::text")} as quote_show
+            """;
+    }
+
+    private static string BuildCharacterSelectProjection(
+        string tableAlias,
+        UniverseDefinition universe)
+    {
+        const string indent = "              ";
+        var qualifiedPrefix = $"{tableAlias}.";
         var columns = new List<string>
         {
             $"{qualifiedPrefix}id",
@@ -628,9 +625,14 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             $"{qualifiedPrefix}portrait_url",
         };
 
-        columns.AddRange(attributeDefinitions.Select(definition => $"{qualifiedPrefix}{definition.ColumnName}"));
+        columns.AddRange(universe.AttributeDefinitions.Select(definition => $"{qualifiedPrefix}{definition.ColumnName}"));
         columns.Add($"{qualifiedPrefix}is_active");
         columns.Add($"{qualifiedPrefix}inactive_after_game_id");
+        // Before the multi-show migration this catalog contains only GOT characters.
+        columns.Add(universe.Id == "got"
+            ? $"coalesce(to_jsonb({tableAlias})->>'show', 'got') as character_show"
+            : "null::text as character_show");
+        columns.Add(PrequelPortraits.KeyProjection(universe, tableAlias));
 
         return string.Join($",\n{indent}", columns);
     }
@@ -661,13 +663,16 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             reader.GetInt64(offset),
             reader.GetString(offset + 1),
             reader.GetFieldValue<string[]>(offset + 2),
-            reader.IsDBNull(offset + 3) ? null : reader.GetString(offset + 3),
+            PrequelPortraits.Resolve(reader.IsDBNull(offset + 3) ? null : reader.GetString(offset + 3),
+                reader.IsDBNull(offset + 7 + attributeDefinitions.Count) ? null : reader.GetString(offset + 7 + attributeDefinitions.Count)),
             attributes,
             UniverseCharacterEligibility.CanGuess(
                 reader.GetBoolean(offset + 4 + attributeDefinitions.Count),
                 reader.IsDBNull(offset + 5 + attributeDefinitions.Count)
                     ? null : reader.GetInt64(offset + 5 + attributeDefinitions.Count),
-                gameId));
+                gameId),
+            reader.IsDBNull(offset + 6 + attributeDefinitions.Count)
+                ? null : reader.GetString(offset + 6 + attributeDefinitions.Count));
     }
 
     private static UniverseQuotePromptRecord? ReadQuotePrompt(
@@ -685,6 +690,7 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             reader.GetString(offset + 2),
             reader.GetInt32(offset + 3),
             reader.GetInt32(offset + 4),
-            reader.IsDBNull(offset + 5) ? null : reader.GetString(offset + 5));
+            reader.IsDBNull(offset + 5) ? null : reader.GetString(offset + 5),
+            reader.IsDBNull(offset + 6) ? null : reader.GetString(offset + 6));
     }
 }

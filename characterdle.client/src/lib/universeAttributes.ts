@@ -5,6 +5,19 @@ import type {
   UniverseCharacter,
 } from '../types/universeGame';
 
+export function formatShowCode(show: string | null | undefined): string {
+  const code = show?.trim().toUpperCase() ?? '';
+  return code === 'AKOTSK' ? 'KOTSK' : code;
+}
+
+export function withShowAttribute(
+  attributes: UniverseCharacter['attributes'],
+  show: string | null | undefined,
+): UniverseCharacter['attributes'] {
+  const code = formatShowCode(show);
+  return code ? { ...attributes, show: code } : attributes;
+}
+
 export function getCharacterAttributeValue(
   character: UniverseCharacter,
   definition: UniverseAttributeDefinition,

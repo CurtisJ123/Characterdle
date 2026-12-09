@@ -4,7 +4,7 @@ import {
 } from '../lib/characterGameProgress';
 import { getAttemptNumber, mergeReplayProgress, prepareReplayProgress } from '../lib/gameReplay';
 import { resolveCharacterSearch } from '../lib/characterSearch';
-import { formatQuoteEpisodeLabel } from '../lib/quotePrompt';
+import { formatQuoteEpisodeLabel, QUOTE_EPISODE_HINT_LABEL } from '../lib/quotePrompt';
 import { compareAttributeValue, formatAttributeValue } from '../lib/universeAttributes';
 import type { PersistedGameResult } from '../types/profile';
 import type {
@@ -250,7 +250,6 @@ export function useQuoteGame(
     && loadedInputs.persistedResult === persistedResult && loadedInputs.persistProgress === persistProgress;
   const [totalGuessCount, setTotalGuessCount] = useState(0);
   const [guessedCharacterIds, setGuessedCharacterIds] = useState<number[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
   const [completionRecorded, setCompletionRecorded] = useState(false);
   const [hasRecordedPlay, setHasRecordedPlay] = useState(false);
   const [isAggregateUpdateEligible, setIsAggregateUpdateEligible] = useState(false);
@@ -264,7 +263,6 @@ export function useQuoteGame(
     if (!game) {
       setAttemptNumber(0);
       setGuessedCharacterIds([]);
-      setMessage(null);
       setCompletionRecorded(false);
       setHasRecordedPlay(false);
       setIsAggregateUpdateEligible(false);
@@ -297,7 +295,6 @@ export function useQuoteGame(
     setGaveUp(storedState.gaveUp);
     setRevealedHintKeys(storedState.revealedHintKeys);
     setCompletedGameStats(cloneCompletedGameStats(game.completedGameStats));
-    setMessage(null);
   }, [game, ownerKey, persistProgress, persistedResult]);
 
   useEffect(() => {
@@ -372,7 +369,7 @@ export function useQuoteGame(
         if (key === QUOTE_SOURCE_HINT_ID) {
           return {
             id: QUOTE_SOURCE_HINT_ID,
-            label: 'Season / Episode',
+            label: QUOTE_EPISODE_HINT_LABEL,
             value: formatQuoteEpisodeLabel(game.prompt),
           };
         }
@@ -422,19 +419,8 @@ export function useQuoteGame(
     setCompletionRecorded(true);
   }, [completionRecorded, game, isAggregateUpdateEligible, isSolved, isStatsEligible, totalGuessCount, isReady]);
 
-  function submitGuess(query: string): SubmitGuessResult {
-    if (!isReady || !game) {
-      return {
-        accepted: false,
-        wasCorrect: false,
-      };
-    }
-
-    if (status !== 'playing') {
-      setMessage(status === 'won'
-        ? 'Already solved.'
-        : 'Game over.');
-
+  function submitGuess(query: string | number): SubmitGuessResult {
+    if (!isReady || !game || status !== 'playing') {
       return {
         accepted: false,
         wasCorrect: false,
@@ -443,20 +429,7 @@ export function useQuoteGame(
 
     const match = resolveCharacterSearch(query, game.characters);
 
-    if (!match.character) {
-      setMessage(match.reason === 'ambiguous'
-        ? 'More than one match.'
-        : 'No match.');
-
-      return {
-        accepted: false,
-        wasCorrect: false,
-      };
-    }
-
-    if (guessedCharacterIds.includes(match.character.id)) {
-      setMessage(`Already guessed ${match.character.displayName}.`);
-
+    if (!match.character || guessedCharacterIds.includes(match.character.id)) {
       return {
         accepted: false,
         wasCorrect: false,
@@ -468,11 +441,6 @@ export function useQuoteGame(
 
     setGuessedCharacterIds(nextGuessedCharacterIds);
     setTotalGuessCount((currentCount) => currentCount + 1);
-    setMessage(
-      wasCorrect
-        ? 'Correct.'
-        : `${match.character.displayName} added.`,
-    );
 
     return {
       accepted: true,
@@ -513,7 +481,6 @@ export function useQuoteGame(
 
   function resetGame() {
     setGuessedCharacterIds([]);
-    setMessage(null);
     setCompletionRecorded(false);
     setHasRecordedPlay(false);
     setIsAggregateUpdateEligible(true);
@@ -540,7 +507,6 @@ export function useQuoteGame(
     hintActionLabel,
     hintCount,
     isSolved,
-    message,
     revealedHints,
     resetGame,
     rows: game ? guessedCharacters.map((character) => buildRow(character, game.answerCharacter)) : [],

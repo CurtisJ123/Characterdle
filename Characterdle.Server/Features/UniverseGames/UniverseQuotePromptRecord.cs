@@ -6,4 +6,5 @@ public sealed record UniverseQuotePromptRecord(
     string Text,
     int SeasonNumber,
     int EpisodeNumber,
-    string? EpisodeTitle);
+    string? EpisodeTitle,
+    string? Show);

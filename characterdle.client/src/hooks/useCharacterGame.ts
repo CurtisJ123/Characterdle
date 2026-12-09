@@ -47,6 +47,7 @@ const hintPriorityLookup = new Map<string, number>(
 
 function buildRow(character: UniverseCharacter, answer: UniverseCharacter, game: CurrentUniverseGame): CharacterGameRow {
   return {
+    id: character.id,
     name: character.displayName || 'ERROR',
     portraitUrl: character.portraitUrl ?? null,
     cells: game.attributeDefinitions.map((definition, index) => {
@@ -335,7 +336,6 @@ export function useCharacterGame(
   const [lastSubmittedCharacterId, setLastSubmittedCharacterId] = useState<number | null>(null);
   const [totalGuessCount, setTotalGuessCount] = useState(0);
   const [guessedCharacterIds, setGuessedCharacterIds] = useState<number[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
   const [completionRecorded, setCompletionRecorded] = useState(false);
   const [hasRecordedPlay, setHasRecordedPlay] = useState(false);
   const [isAggregateUpdateEligible, setIsAggregateUpdateEligible] = useState(false);
@@ -350,7 +350,6 @@ export function useCharacterGame(
       setAttemptNumber(0);
       setLastSubmittedCharacterId(null);
       setGuessedCharacterIds([]);
-      setMessage(null);
       setCompletionRecorded(false);
       setHasRecordedPlay(false);
       setIsAggregateUpdateEligible(false);
@@ -384,7 +383,6 @@ export function useCharacterGame(
     setGaveUp(storedState.gaveUp);
     setRevealedHintKeys(storedState.revealedHintKeys);
     setCompletedGameStats(cloneCompletedGameStats(game.characterStats));
-    setMessage(null);
   }, [game, ownerKey, persistProgress, persistedResult]);
 
   useEffect(() => {
@@ -501,19 +499,8 @@ export function useCharacterGame(
     setCompletionRecorded(true);
   }, [completionRecorded, game, isAggregateUpdateEligible, isSolved, isStatsEligible, totalGuessCount, isReady]);
 
-  function submitGuess(query: string): SubmitGuessResult {
-    if (!isReady || !game) {
-      return {
-        accepted: false,
-        wasCorrect: false,
-      };
-    }
-
-    if (status !== 'playing') {
-      setMessage(status === 'won'
-        ? 'Already solved.'
-        : 'Game over.');
-
+  function submitGuess(query: string | number): SubmitGuessResult {
+    if (!isReady || !game || status !== 'playing') {
       return {
         accepted: false,
         wasCorrect: false,
@@ -522,20 +509,7 @@ export function useCharacterGame(
 
     const match = resolveCharacterSearch(query, game.characters);
 
-    if (!match.character) {
-      setMessage(match.reason === 'ambiguous'
-        ? 'More than one match.'
-        : 'No match.');
-
-      return {
-        accepted: false,
-        wasCorrect: false,
-      };
-    }
-
-    if (guessedCharacterIds.includes(match.character.id)) {
-      setMessage(`Already guessed ${match.character.displayName}.`);
-
+    if (!match.character || guessedCharacterIds.includes(match.character.id)) {
       return {
         accepted: false,
         wasCorrect: false,
@@ -548,11 +522,6 @@ export function useCharacterGame(
     setLastSubmittedCharacterId(match.character.id);
     setGuessedCharacterIds(nextGuessedCharacterIds);
     setTotalGuessCount((currentCount) => currentCount + 1);
-    setMessage(
-      wasCorrect
-        ? 'Correct.'
-        : `${match.character.displayName} added.`,
-    );
 
     return {
       accepted: true,
@@ -590,7 +559,6 @@ export function useCharacterGame(
   function resetGame() {
     setLastSubmittedCharacterId(null);
     setGuessedCharacterIds([]);
-    setMessage(null);
     setCompletionRecorded(false);
     setHasRecordedPlay(false);
     setIsAggregateUpdateEligible(true);
@@ -618,7 +586,6 @@ export function useCharacterGame(
     guessCount: totalGuessCount,
     guessedCharacterIds,
     isSolved,
-    message,
     revealedHints,
     resetGame,
     rows: game ? buildRows(game, guessedCharacters, lastSubmittedCharacterId) : [],

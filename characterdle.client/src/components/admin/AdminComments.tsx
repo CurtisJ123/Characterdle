@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useUpdatesResource } from '../../hooks/useUpdatesResource';
 import { updateMutation } from '../../services/announcementsApi';
 import type { AdminComment } from '../../types/admin';
@@ -6,17 +6,21 @@ import type { AnnouncementPage } from '../../types/announcements';
 import { UserAvatar } from '../ui/UserAvatar';
 import { UpdatesError, UpdatesPagination } from '../updates/UpdatesCommon';
 
-export function AdminComments({ token }: { token: string }) {
+export function AdminComments({ token, onOpened }: { token: string; onOpened: (marker: string) => void }) {
   const [source, setSource] = useState('all');
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const result = useUpdatesResource<AnnouncementPage<AdminComment>>(`/api/admin/comments?page=${page}&source=${source}`, token);
+  const newest = page === 1 && source === 'all' ? result.data?.items[0]?.inboxMarker : null;
+  const opened = useEffectEvent(onOpened);
+  useEffect(() => { if (newest) opened(newest); }, [newest]);
   async function moderate(comment: AdminComment) {
     if (busy || !comment.canModerate) return;
     setBusy(true); setError('');
     try {
-      await updateMutation(`/api/admin/comments/${comment.id}`, token, 'PUT', { hidden: !comment.isHidden });
+      const path = comment.source === 'game' ? '/api/admin/comments/game' : '/api/admin/comments';
+      await updateMutation(`${path}/${comment.id}`, token, 'PUT', { hidden: !comment.isHidden });
       result.reload();
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to update comment.'); }
     finally { setBusy(false); }

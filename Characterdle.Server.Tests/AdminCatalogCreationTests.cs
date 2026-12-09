@@ -26,6 +26,23 @@ public sealed partial class AnnouncementEndpointTests
     }
 
     [Fact]
+    public async Task QuoteCreationAcceptsPrequelSeriesAndRequiresTheirEpisode()
+    {
+        SignIn("admin");
+        foreach (var show in new[] { "hotd", "akotsk" })
+        {
+            var request = NewQuote();
+            request = request with { Quote = request.Quote with { Show = show } };
+            Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/admin/got/quotes", request)).StatusCode);
+            Assert.Equal(show, creator.QuoteRequest!.Quote.AsEdit().Show);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/admin/got/quotes",
+                request with { Quote = request.Quote with { EpisodeTitleId = null } })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/admin/got/quotes",
+                request with { Quote = request.Quote with { Show = "unknown" } })).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task CatalogCreationReturnsRowsAndUsesNoStoreHeaders()
     {
         SignIn("admin");

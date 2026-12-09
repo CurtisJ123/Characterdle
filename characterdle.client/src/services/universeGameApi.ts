@@ -8,6 +8,7 @@ import type {
   UniverseCharacter,
 } from '../types/universeGame';
 import { buildApiUrl } from '../lib/runtimeConfig';
+import { withShowAttribute } from '../lib/universeAttributes';
 
 const universeGameRequests = new Map<string, Promise<CurrentUniverseGame>>();
 const previousUniverseGamesRequests = new Map<string, Promise<PreviousUniverseGames>>();
@@ -26,8 +27,14 @@ export class UniverseGameApiError extends Error {
   }
 }
 
+export function canRetryGameLoad(error: Error): boolean {
+  return !(error instanceof UniverseGameApiError)
+    || error.status === 408 || error.status === 429 || error.status >= 500;
+}
+
 interface UniverseCharacterPayload {
   id: number;
+  show?: string | null;
   canGuess?: boolean;
   displayName: string;
   aliases: string[];
@@ -67,6 +74,7 @@ interface CurrentUniverseGamePayload {
   attributeDefinitions: UniverseAttributeDefinitionPayload[];
   answerCharacter: UniverseCharacterPayload;
   quotePrompt: {
+    show?: string | null;
     characterId: number;
     episodeNumber: number;
     episodeTitle?: string | null;
@@ -309,7 +317,7 @@ function mapCharacter(payload: UniverseCharacterPayload): UniverseCharacter {
   return {
     canGuess: payload.canGuess !== false,
     aliases: payload.aliases,
-    attributes: payload.attributes,
+    attributes: withShowAttribute(payload.attributes, payload.show),
     displayName: payload.displayName,
     id: payload.id,
     portraitUrl: payload.portraitUrl ?? null,
@@ -325,8 +333,12 @@ function mapCompletedGameStats(payload: CompletedGameStatsPayload): CompletedGam
 }
 
 function mapCurrentUniverseGame(payload: CurrentUniverseGamePayload): CurrentUniverseGame {
+  const attributeDefinitions = payload.attributeDefinitions.map(mapAttributeDefinition);
+  if (payload.answerCharacter.show && !attributeDefinitions.some(def => def.key === 'show')) {
+    attributeDefinitions.push({ key: 'show', label: 'Show', kind: 'string', emptyLabel: 'Unknown' });
+  }
   return {
-    attributeDefinitions: payload.attributeDefinitions.map(mapAttributeDefinition),
+    attributeDefinitions,
     answerCharacter: mapCharacter(payload.answerCharacter),
     characterStats: mapCompletedGameStats(payload.characterStats),
     dateTime: payload.dateTime,
@@ -334,6 +346,7 @@ function mapCurrentUniverseGame(payload: CurrentUniverseGamePayload): CurrentUni
     id: payload.id,
     quotePrompt: payload.quotePrompt
       ? {
+        show: payload.quotePrompt.show ?? null,
         characterId: payload.quotePrompt.characterId,
         episodeNumber: payload.quotePrompt.episodeNumber,
         episodeTitle: payload.quotePrompt.episodeTitle ?? null,
