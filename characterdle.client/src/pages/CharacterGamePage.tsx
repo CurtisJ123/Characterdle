@@ -33,7 +33,7 @@ import { buildRoutePath } from '../lib/routePaths';
 import { compareAttributeValue } from '../lib/universeAttributes';
 import { createBillingCheckoutSession } from '../services/billingApi';
 import { trackUniverseGamePlay } from '../services/gamePlayTrackingApi';
-import { UniverseGameApiError } from '../services/universeGameApi';
+import { canRetryGameLoad, UniverseGameApiError } from '../services/universeGameApi';
 import type { GameMode } from '../types/game';
 import type { UniverseStreak } from '../types/leaderboard';
 import type { PremiumAccess } from '../types/premium';
@@ -1031,7 +1031,15 @@ export function CharacterGamePage({
           <section className="game-hero is-quote">
             <p className="eyebrow">{heroEyebrow}</p>
             <h1>{heroTitle}</h1>
-            <p className="error-copy">Quote game unavailable.</p>
+            {!isGameLoading && (error && canRetryGameLoad(error) ? (
+              <div role="alert">
+                <p className="error-copy">Couldn&apos;t load the quote game.</p>
+                <button type="button" className="secondary-button" onClick={fetchedGameState.retry}>Try again</button>
+              </div>
+            ) : (
+              <p className="error-copy">{error && !(error instanceof UniverseGameApiError && error.status === 404)
+                ? error.message : 'No quote is available for this game.'}</p>
+            ))}
           </section>
         </section>
       ) : (

@@ -27,6 +27,11 @@ export class UniverseGameApiError extends Error {
   }
 }
 
+export function canRetryGameLoad(error: Error): boolean {
+  return !(error instanceof UniverseGameApiError)
+    || error.status === 408 || error.status === 429 || error.status >= 500;
+}
+
 interface UniverseCharacterPayload {
   id: number;
   show?: string | null;

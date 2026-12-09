@@ -23,6 +23,19 @@ const game = {
   quoteStats: null, quotePrompt: null, attributeDefinitions: [],
 };
 
+test('temporary failures can retry the same board without caching a failed request', async t => {
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => ++requests === 1
+    ? Response.json({}, { status: 503 })
+    : Response.json({ ...game, answerCharacter: character, characters: [character] }));
+  await assert.rejects(api.getUniverseGame('got', 111), api.canRetryGameLoad);
+  assert.equal((await api.getUniverseGame('got', 111)).id, game.id);
+  assert.equal(requests, 2);
+  for (const status of [403, 404]) assert.equal(api.canRetryGameLoad(new api.UniverseGameApiError('', status)), false);
+  for (const status of [408, 429, 500]) assert.equal(api.canRetryGameLoad(new api.UniverseGameApiError('', status)), true);
+  assert.equal(api.canRetryGameLoad(new TypeError('Failed to fetch')), true);
+});
+
 test('daily and random API mapping preserves eligibility without dropping historical rendering data', async t => {
   const inactive = { ...character, canGuess: false };
   t.mock.method(globalThis, 'fetch', async () => Response.json({ ...game, answerCharacter: inactive, characters: [inactive] }));

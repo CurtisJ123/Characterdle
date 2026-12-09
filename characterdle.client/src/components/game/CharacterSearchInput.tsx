@@ -1,4 +1,4 @@
-import { useDeferredValue, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useDeferredValue, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { getOrderedCharacterPrefixMatches } from '../../lib/characterSearch';
 import type { UniverseCharacter } from '../../types/universeGame';
 import { CharacterPortrait } from './CharacterPortrait';
@@ -23,21 +23,32 @@ export function CharacterSearchInput<T extends CharacterChoice>({
   characters, query, onQueryChange, onPick, inputProps, inputRef, children, selectionOnly, selected,
 }: Props<T>) {
   const deferredQuery = useDeferredValue(query);
+  const root = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState(false);
-  const showResults = !!query.trim() && !selected && (!selectionOnly || !dismissed);
+  const showResults = !!query.trim() && !selected && !dismissed;
   const matches = showResults
     ? getOrderedCharacterPrefixMatches(characters, deferredQuery).slice(0, 8) : [];
-  return <div className="search-input-stack" onBlur={e => {
-    if (selectionOnly && !e.currentTarget.contains(e.relatedTarget)) setDismissed(true);
+  useEffect(() => {
+    if (!showResults) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setDismissed(true);
+    };
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  }, [showResults]);
+  return <div ref={root} className="search-input-stack" onBlur={e => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setDismissed(true);
   }} onKeyDown={e => {
-    if (selectionOnly && showResults && e.key === 'Escape') {
-      e.preventDefault(); e.stopPropagation(); setDismissed(true);
+    if (showResults && e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      e.currentTarget.querySelector('input')?.focus({ preventScroll: true });
+      setDismissed(true);
     }
   }}>
     <div className={children ? 'search-input-row' : undefined}>
       <input {...inputProps} ref={inputRef} className="character-search-input" type="text" value={query}
-        autoComplete="off" onFocus={() => { if (selectionOnly) setDismissed(false); }}
-        onChange={e => { if (selectionOnly) setDismissed(false); onQueryChange(e.target.value); }} onKeyDown={e => {
+        autoComplete="off" onFocus={() => setDismissed(false)} onClick={() => setDismissed(false)}
+        onChange={e => { setDismissed(false); onQueryChange(e.target.value); }} onKeyDown={e => {
           if (!selectionOnly || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
           // Enter picks the current top match without submitting the surrounding report form.
           e.preventDefault();
@@ -47,7 +58,8 @@ export function CharacterSearchInput<T extends CharacterChoice>({
       {children}
     </div>
     {matches.length > 0 && <div className="search-suggestions" role="group" aria-label="Matching characters">
-      {matches.map(c => <button key={c.id} className="suggestion-row" type="button" onClick={() => onPick(c)}>
+      {matches.map(c => <button key={c.id} className="suggestion-row" type="button"
+        onMouseDown={e => e.preventDefault()} onClick={() => onPick(c)}>
         <CharacterPortrait character={c} variant="suggestion" />
         <span className="suggestion-copy"><strong>{c.displayName}</strong>
           {typeof c.attributes?.show === 'string' && characters.some(other => other.id !== c.id && other.displayName === c.displayName) &&

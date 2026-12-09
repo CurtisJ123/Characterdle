@@ -3,7 +3,7 @@ import { PremiumArchiveGateOverlay } from '../components/game/PremiumArchiveGate
 import { LoadingOverlay } from '../components/ui/LoadingOverlay';
 import { useRandomUniverseGame } from '../hooks/useRandomUniverseGame';
 import { useUniverse } from '../hooks/useUniverse';
-import { UniverseGameApiError } from '../services/universeGameApi';
+import { canRetryGameLoad, UniverseGameApiError } from '../services/universeGameApi';
 import type { BillingCheckoutPlan } from '../types/billing';
 import type { GameMode } from '../types/game';
 import type { UniverseStreak } from '../types/leaderboard';
@@ -93,6 +93,9 @@ export function RandomGamePage({
           <>
             <p className="error-copy random-route-status">{error.message}</p>
             <div className="random-route-actions">
+              {canRetryGameLoad(error) && (
+                <button className="secondary-button" type="button" onClick={advanceToNextGame}>Try again</button>
+              )}
               <button className="secondary-button" type="button" onClick={() => onNavigate('launcher')}>
                 Back Home
               </button>

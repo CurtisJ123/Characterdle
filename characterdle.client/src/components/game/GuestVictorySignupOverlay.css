@@ -1,35 +1,60 @@
-.guest-victory-signup-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 28px;
+html:has(.guest-victory-signup-overlay[open]) {
+  overflow: hidden;
 }
 
-.guest-victory-signup-overlay-scrim {
-  position: absolute;
+.guest-victory-signup-overlay[open] {
+  position: fixed;
   inset: 0;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100%;
+  margin: 0;
+  padding: 28px;
   border: 0;
-  padding: 0;
+  color: var(--on-surface);
+  background: transparent;
+  overflow: hidden;
+}
+
+.guest-victory-signup-overlay::backdrop {
   background: color-mix(in srgb, var(--surface-container-lowest) 74%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  cursor: pointer;
 }
 
 .guest-victory-signup-overlay-panel {
-  position: relative;
-  z-index: 1;
+  display: flex;
+  flex-direction: column;
   width: min(640px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.guest-victory-signup-overlay-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 0 20px;
+}
+
+.guest-victory-signup-overlay-header p {
+  margin: 0;
+}
+
+.guest-victory-signup-overlay-panel .guest-victory-signup {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .guest-victory-signup-overlay-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
   border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
   border-radius: var(--radius-pill);
   padding: 8px 12px;
@@ -58,14 +83,10 @@
 }
 
 @media (max-width: 760px) {
-  .guest-victory-signup-overlay {
-    align-items: flex-start;
+  .guest-victory-signup-overlay[open] {
+    align-items: start;
     padding: 18px;
     padding-top: 26px;
   }
 
-  .guest-victory-signup-overlay-close {
-    top: 12px;
-    right: 12px;
-  }
 }

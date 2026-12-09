@@ -69,9 +69,8 @@ export function GuestVictorySignupPrompt() {
   }
 
   return (
-    <section className="guest-victory-signup glass-card" aria-label="Sign up to save your win">
+    <section className="guest-victory-signup" aria-label="Sign up to save your win">
       <div className="guest-victory-signup-copy">
-        <p className="card-kicker">Save This Win</p>
         <h3>Congratulations on winning</h3>
         <p className="muted-copy">
           Sign up now to be added to the leaderboard and keep track of your stats.
