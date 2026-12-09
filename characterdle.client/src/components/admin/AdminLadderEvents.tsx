@@ -50,7 +50,7 @@ function Correction({ token, row, close }: { token: string; row: CatalogEvent; c
       {row.enabled && options.data && <fieldset disabled={busy}><legend>Replacement for newly generated puzzles</legend>
         <label>Description<textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={1000} required /></label>
         <label>Episode<select value={episode} onChange={e => setEpisode(e.target.value)}>
-          {options.data.episodes.map(ep => <option key={ep.id} value={`${ep.seasonNumber}:${ep.episodeNumber}`}>S{ep.seasonNumber} E{ep.episodeNumber}: {ep.title}</option>)}
+          {options.data.episodes.filter(ep => ep.show === 'got').map(ep => <option key={ep.id} value={`${ep.seasonNumber}:${ep.episodeNumber}`}>S{ep.seasonNumber} E{ep.episodeNumber}: {ep.title}</option>)}
         </select></label>
         <label>Portrait character<select value={characterId ?? ''} onChange={e => setCharacter(e.target.value ? Number(e.target.value) : null)}>
           <option value="">No portrait</option>{options.data.characters.map(c => <option key={c.id} value={c.id}>{c.displayName}</option>)}

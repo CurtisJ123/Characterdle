@@ -6,7 +6,10 @@ namespace Characterdle.Server.Features.Admin;
 public sealed class AdminCatalogRepository(NpgsqlDataSource dataSource) : IAdminCatalogRepository
 {
     internal const string CharacterColumns = "id, xmin::text, display_name, aliases, gender, species, house, occupation, debut_season, last_season, alive, portrait_url, is_active";
-    internal const string QuoteColumns = "id, xmin::text, character_id, quote_text, season_number, episode_number, episode_title_id";
+    internal const string QuoteColumns = """
+        id, xmin::text, character_id, quote_text, season_number, episode_number, episode_title_id,
+        coalesce((select to_jsonb(t)->>'show' from public."GOTEpisodeTitles" t where t.id = "GOTQuotes".episode_title_id), 'got')
+        """;
 
     public async Task<IReadOnlyList<AdminCharacter>> CharactersAsync(CancellationToken ct)
     {
@@ -29,17 +32,18 @@ public sealed class AdminCatalogRepository(NpgsqlDataSource dataSource) : IAdmin
     public async Task<AdminCatalogOptions> OptionsAsync(CancellationToken ct)
     {
         var characters = new List<AdminCharacterOption>();
-        await using (var cmd = dataSource.CreateCommand("select id, display_name from public.\"GOTCharacters\" order by display_name, id"))
-        await using (var reader = await cmd.ExecuteReaderAsync(ct))
-            while (await reader.ReadAsync(ct)) characters.Add(new(reader.GetInt64(0), reader.GetString(1)));
-        var episodes = new List<AdminEpisode>();
-        // The quote editor is GOT-only until it can select an episode by series.
         await using (var cmd = dataSource.CreateCommand("""
-            select id, season_number, episode_number, title from public."GOTEpisodeTitles" t
-            where coalesce(to_jsonb(t)->>'show', 'got') = 'got' order by season_number, episode_number, id
+            select id, display_name, coalesce(to_jsonb(c)->>'show','got') from public."GOTCharacters" c order by display_name, id
             """))
         await using (var reader = await cmd.ExecuteReaderAsync(ct))
-            while (await reader.ReadAsync(ct)) episodes.Add(new(reader.GetInt64(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetString(3)));
+            while (await reader.ReadAsync(ct)) characters.Add(new(reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
+        var episodes = new List<AdminEpisode>();
+        await using (var cmd = dataSource.CreateCommand("""
+            select id, season_number, episode_number, title, coalesce(to_jsonb(t)->>'show','got') from public."GOTEpisodeTitles" t
+            order by 5, season_number, episode_number, id
+            """))
+        await using (var reader = await cmd.ExecuteReaderAsync(ct))
+            while (await reader.ReadAsync(ct)) episodes.Add(new(reader.GetInt64(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetString(3), reader.GetString(4)));
         return new(characters, episodes);
     }
 
@@ -99,22 +103,26 @@ public sealed class AdminCatalogRepository(NpgsqlDataSource dataSource) : IAdmin
 
     internal static async Task ValidateQuoteReferencesAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, SaveAdminQuote r, CancellationToken ct)
     {
-        await using (var character = new NpgsqlCommand("select id from public.\"GOTCharacters\" where id = @id for key share", connection, transaction))
+        await using (var character = new NpgsqlCommand("""
+            select id from public."GOTCharacters" c where id = @id and coalesce(to_jsonb(c)->>'show','got') = @show for share
+            """, connection, transaction))
         {
             character.Parameters.AddWithValue("id", r.CharacterId);
-            if (await character.ExecuteScalarAsync(ct) is null) throw new AdminCatalogValidationException("The selected character no longer exists.");
+            character.Parameters.AddWithValue("show", r.Show);
+            if (await character.ExecuteScalarAsync(ct) is null) throw new AdminCatalogValidationException("Choose a character from the selected show.");
         }
         if (r.EpisodeTitleId is { } episodeId)
         {
             await using var episode = new NpgsqlCommand("""
                 select id from public."GOTEpisodeTitles" t
                 where id = @id and season_number = @season and episode_number = @episode
-                  and coalesce(to_jsonb(t)->>'show', 'got') = 'got' for share
+                  and coalesce(to_jsonb(t)->>'show', 'got') = @show for share
                 """, connection, transaction);
             episode.Parameters.AddWithValue("id", episodeId);
+            episode.Parameters.AddWithValue("show", r.Show);
             episode.Parameters.AddWithValue("season", r.SeasonNumber);
             episode.Parameters.AddWithValue("episode", r.EpisodeNumber);
-            if (await episode.ExecuteScalarAsync(ct) is null) throw new AdminCatalogValidationException("Episode title must match the selected season and episode.");
+            if (await episode.ExecuteScalarAsync(ct) is null) throw new AdminCatalogValidationException("Episode title must match the selected show, season and episode.");
         }
     }
 
@@ -131,5 +139,5 @@ public sealed class AdminCatalogRepository(NpgsqlDataSource dataSource) : IAdmin
         r.GetFieldValue<string[]>(3), r.GetString(4), r.GetString(5), r.GetFieldValue<string[]>(6), r.GetFieldValue<string[]>(7),
         r.GetInt32(8), r.GetInt32(9), r.GetBoolean(10), r.IsDBNull(11) ? null : r.GetString(11), r.GetBoolean(12));
     internal static AdminQuote Quote(NpgsqlDataReader r) => new(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetString(3),
-        r.GetInt32(4), r.GetInt32(5), r.IsDBNull(6) ? null : r.GetInt64(6));
+        r.GetInt32(4), r.GetInt32(5), r.IsDBNull(6) ? null : r.GetInt64(6), r.GetString(7));
 }

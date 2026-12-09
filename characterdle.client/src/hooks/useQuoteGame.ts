@@ -250,7 +250,6 @@ export function useQuoteGame(
     && loadedInputs.persistedResult === persistedResult && loadedInputs.persistProgress === persistProgress;
   const [totalGuessCount, setTotalGuessCount] = useState(0);
   const [guessedCharacterIds, setGuessedCharacterIds] = useState<number[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
   const [completionRecorded, setCompletionRecorded] = useState(false);
   const [hasRecordedPlay, setHasRecordedPlay] = useState(false);
   const [isAggregateUpdateEligible, setIsAggregateUpdateEligible] = useState(false);
@@ -264,7 +263,6 @@ export function useQuoteGame(
     if (!game) {
       setAttemptNumber(0);
       setGuessedCharacterIds([]);
-      setMessage(null);
       setCompletionRecorded(false);
       setHasRecordedPlay(false);
       setIsAggregateUpdateEligible(false);
@@ -297,7 +295,6 @@ export function useQuoteGame(
     setGaveUp(storedState.gaveUp);
     setRevealedHintKeys(storedState.revealedHintKeys);
     setCompletedGameStats(cloneCompletedGameStats(game.completedGameStats));
-    setMessage(null);
   }, [game, ownerKey, persistProgress, persistedResult]);
 
   useEffect(() => {
@@ -423,18 +420,7 @@ export function useQuoteGame(
   }, [completionRecorded, game, isAggregateUpdateEligible, isSolved, isStatsEligible, totalGuessCount, isReady]);
 
   function submitGuess(query: string | number): SubmitGuessResult {
-    if (!isReady || !game) {
-      return {
-        accepted: false,
-        wasCorrect: false,
-      };
-    }
-
-    if (status !== 'playing') {
-      setMessage(status === 'won'
-        ? 'Already solved.'
-        : 'Game over.');
-
+    if (!isReady || !game || status !== 'playing') {
       return {
         accepted: false,
         wasCorrect: false,
@@ -443,20 +429,7 @@ export function useQuoteGame(
 
     const match = resolveCharacterSearch(query, game.characters);
 
-    if (!match.character) {
-      setMessage(match.reason === 'ambiguous'
-        ? 'More than one match. Choose a portrait.'
-        : 'No match.');
-
-      return {
-        accepted: false,
-        wasCorrect: false,
-      };
-    }
-
-    if (guessedCharacterIds.includes(match.character.id)) {
-      setMessage(`Already guessed ${match.character.displayName}.`);
-
+    if (!match.character || guessedCharacterIds.includes(match.character.id)) {
       return {
         accepted: false,
         wasCorrect: false,
@@ -468,11 +441,6 @@ export function useQuoteGame(
 
     setGuessedCharacterIds(nextGuessedCharacterIds);
     setTotalGuessCount((currentCount) => currentCount + 1);
-    setMessage(
-      wasCorrect
-        ? 'Correct.'
-        : `${match.character.displayName} added.`,
-    );
 
     return {
       accepted: true,
@@ -513,7 +481,6 @@ export function useQuoteGame(
 
   function resetGame() {
     setGuessedCharacterIds([]);
-    setMessage(null);
     setCompletionRecorded(false);
     setHasRecordedPlay(false);
     setIsAggregateUpdateEligible(true);
@@ -540,7 +507,6 @@ export function useQuoteGame(
     hintActionLabel,
     hintCount,
     isSolved,
-    message,
     revealedHints,
     resetGame,
     rows: game ? guessedCharacters.map((character) => buildRow(character, game.answerCharacter)) : [],

@@ -124,7 +124,6 @@ export interface GameRoundState<RowType> {
   hintActionLabel: string;
   hintCount: number;
   isSolved: boolean;
-  message: string | null;
   revealedHints: CharacterGameHint[];
   resetGame: () => void;
   rows: RowType[];

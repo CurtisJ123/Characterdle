@@ -134,17 +134,6 @@
     font-size: 1rem;
   }
 
-  .guess-attribute-cell--status-show .guess-identity-values {
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(2, minmax(36px, 1fr));
-    gap: 5px;
-  }
-
-  .guess-attribute-cell--status-show .guess-identity-values .attribute-chip {
-    min-height: 36px;
-    padding-block: 4px;
-  }
-
   .guess-attribute-heading {
     position: relative;
     min-width: 0;

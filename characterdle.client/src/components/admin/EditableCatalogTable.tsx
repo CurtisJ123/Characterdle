@@ -98,6 +98,7 @@ export function EditableCatalogTable<Row extends { id: number; version: string }
     finally { saveLock.current = false; setBusy(false); }
   }
   function editor(column: CatalogColumn<Row>) {
+    if (column.derived) return draft[column.key];
     if (column.kind === 'readonly') return editing!.id;
     return <CatalogField column={column} draft={draft} setDraft={setDraft} label={`${column.label} for row ${editing!.id}`} disabled={busy} />;
   }

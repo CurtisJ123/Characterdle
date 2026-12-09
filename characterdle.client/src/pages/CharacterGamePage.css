@@ -335,18 +335,6 @@
   transform: translateY(0);
 }
 
-.search-feedback {
-  margin: -2px 2px 0;
-  color: color-mix(in srgb, var(--on-surface-variant) 84%, transparent);
-  font-family: var(--heading-font);
-  font-size: 0.78rem;
-  font-style: italic;
-  font-weight: 500;
-  letter-spacing: normal;
-  text-align: center;
-  text-transform: none;
-}
-
 .game-board-shell {
   width: min(1080px, 100%);
 }
@@ -565,11 +553,6 @@
   .hint-trigger-wrap:hover .hint-trigger-tooltip,
   .hint-trigger-button:focus-visible + .hint-trigger-tooltip {
     transform: translateY(0);
-  }
-
-  .search-feedback {
-    margin-top: 2px;
-    line-height: 1.4;
   }
 
   .quote-mode-layout .quote-prompt-card + .search-box {

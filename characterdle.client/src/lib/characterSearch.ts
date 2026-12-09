@@ -156,9 +156,5 @@ export function resolveCharacterSearch(
 }
 
 export function getSuggestedCharacterGuess(query: string, availableCharacters: UniverseCharacter[]): string | number {
-  const [first, ...rest] = getOrderedCharacterPrefixMatches(availableCharacters, query);
-  if (!first) return query;
-  // A typed shared name is not an explicit choice between portraits.
-  if (rest.some(c => normalizeSearchValue(c.displayName) === normalizeSearchValue(first.displayName))) return first.displayName;
-  return first.id;
+  return getOrderedCharacterPrefixMatches(availableCharacters, query)[0]?.id ?? query;
 }

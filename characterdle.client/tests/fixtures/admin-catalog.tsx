@@ -15,12 +15,14 @@ let characters: AdminCharacter[] = Array.from({ length: 26 }, (_, i) => ({
   debutSeason: 1, lastSeason: 8, alive: i % 2 === 0, portraitUrl: '/images/test.png',
 }));
 let quotes: AdminQuote[] = [
-  { id: 1, version: '123', characterId: 1, quoteText: 'Not today.', seasonNumber: 1, episodeNumber: 2, episodeTitleId: 2 },
-  { id: 2, version: '123', characterId: 3, quoteText: 'Never forget what you are. The rest of the world will not.', seasonNumber: 1, episodeNumber: 1, episodeTitleId: 1 },
-  { id: 3, version: '123', characterId: 2, quoteText: '<script>alert("not executed")</script>', seasonNumber: 1, episodeNumber: 1, episodeTitleId: null },
+  { id: 1, version: '123', show: 'got', characterId: 1, quoteText: 'Not today.', seasonNumber: 1, episodeNumber: 2, episodeTitleId: 2 },
+  { id: 2, version: '123', show: 'got', characterId: 3, quoteText: 'Never forget what you are. The rest of the world will not.', seasonNumber: 1, episodeNumber: 1, episodeTitleId: 1 },
+  { id: 3, version: '123', show: 'got', characterId: 2, quoteText: '<script>alert("not executed")</script>', seasonNumber: 1, episodeNumber: 1, episodeTitleId: null },
 ];
-const episodes = [{ id: 1, seasonNumber: 1, episodeNumber: 1, title: 'Winter Is Coming' },
-  { id: 2, seasonNumber: 1, episodeNumber: 2, title: 'The Kingsroad' }];
+const episodes = [{ id: 1, show: 'got', seasonNumber: 1, episodeNumber: 1, title: 'Winter Is Coming' },
+  { id: 2, show: 'got', seasonNumber: 1, episodeNumber: 2, title: 'The Kingsroad' },
+  { id: 3, show: 'hotd', seasonNumber: 1, episodeNumber: 1, title: 'The Heirs of the Dragon' },
+  { id: 4, show: 'akotsk', seasonNumber: 1, episodeNumber: 1, title: 'The Hedge Knight' }];
 const players: AdminPlayerProfile[] = Array.from({ length: 45 }, (_, i) => ({
   id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
   displayName: i === 0 ? '<script>alert("not executed")</script>' : `Player ${i + 1}`,
@@ -69,7 +71,8 @@ window.fetch = async (input, options) => {
     players: { uniquePlayers: 228, activePlayers: 120, startedGames: 500, completedGames: 410 } });
   if (path === '/api/admin/got/characters' && method === 'GET') return json(characters);
   if (path === '/api/admin/got/quotes' && method === 'GET') return json(quotes);
-  if (path === '/api/admin/got/options') return json({ characters: characters.map(r => ({ id: r.id, displayName: r.displayName })), episodes });
+  if (path === '/api/admin/got/options') return json({ characters: [...characters.map(r => ({ id: r.id, displayName: r.displayName, show: 'got' })),
+    { id: 101, displayName: 'Otto Hightower', show: 'hotd' }, { id: 102, displayName: 'Duncan the Tall', show: 'akotsk' }], episodes });
   if (method === 'POST' && (path === '/api/admin/got/characters' || path === '/api/admin/got/quotes')) {
     saves++;
     const body = JSON.parse(String(options?.body));

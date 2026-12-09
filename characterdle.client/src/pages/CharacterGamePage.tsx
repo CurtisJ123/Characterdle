@@ -853,12 +853,6 @@ export function CharacterGamePage({
             </span>
           </div>
       </CharacterSearchInput>
-
-      {currentRound.message && !isComplete && (
-        <p className="search-feedback" aria-live="polite">
-          {currentRound.message}
-        </p>
-      )}
     </form>
   );
 

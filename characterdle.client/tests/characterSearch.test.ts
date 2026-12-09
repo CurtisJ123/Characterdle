@@ -71,7 +71,11 @@ test('an inactive exact alias cannot shadow a selectable character', () => {
 for (const name of ['Viserys Targaryen', 'Rickon Stark', 'Daeron Targaryen']) {
   test(`both ${name} portraits can be selected without guessing by shared name`, () => {
     const pair = [character(1, name, ['First alias']), character(2, name)];
-    assert.equal(resolveCharacterSearch(getSuggestedCharacterGuess(name, pair), pair).reason, 'ambiguous');
+    for (const ordered of [pair, [...pair].reverse()]) {
+      for (const query of [name, name.split(' ')[0].toLowerCase()]) {
+        assert.equal(getSuggestedCharacterGuess(query, ordered), ordered[0].id);
+      }
+    }
     for (const c of pair) assert.equal(resolveCharacterSearch(c.id, pair).character, c);
     assert.equal(getSuggestedCharacterGuess('First alias', pair), 1);
     assert.equal(getSuggestedCharacterGuess(name, pair.slice(1)), 2);

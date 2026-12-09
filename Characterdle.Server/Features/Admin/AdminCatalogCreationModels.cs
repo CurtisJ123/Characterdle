@@ -18,9 +18,9 @@ public sealed record NewAdminCharacter(
 public sealed record NewAdminQuote(
     [property: JsonRequired] long CharacterId, [property: JsonRequired] string QuoteText,
     [property: JsonRequired] int SeasonNumber, [property: JsonRequired] int EpisodeNumber,
-    [property: JsonRequired] long? EpisodeTitleId)
+    [property: JsonRequired] long? EpisodeTitleId, string Show = "got")
 {
-    public SaveAdminQuote AsEdit() => new("0", CharacterId, QuoteText, SeasonNumber, EpisodeNumber, EpisodeTitleId);
+    public SaveAdminQuote AsEdit() => new("0", CharacterId, QuoteText, SeasonNumber, EpisodeNumber, EpisodeTitleId, Show);
 }
 
 public sealed record AdminPortraitUpload([property: JsonRequired] string ContentType, [property: JsonRequired] string Data);
