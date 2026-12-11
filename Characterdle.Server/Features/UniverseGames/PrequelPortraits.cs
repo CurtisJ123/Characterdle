@@ -21,6 +21,8 @@ internal static class PrequelPortraits
     public static string? KeyForUrl(string url) => ByUrl.GetValueOrDefault(url);
 
     // Older catalogs do not have a catalog_key column.
+    public static string GotKeyProjection(string alias) => $"to_jsonb({alias})->>'catalog_key'";
+
     public static string KeyProjection(UniverseDefinition universe, string alias) =>
-        universe.Id == "got" ? $"to_jsonb({alias})->>'catalog_key'" : "null::text";
+        universe.Id == "got" ? GotKeyProjection(alias) : "null::text";
 }

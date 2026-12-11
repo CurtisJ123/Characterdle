@@ -101,3 +101,13 @@ test('archive and random games keep numeric seasons and add one independent show
     }
   }
 });
+
+test('daily, archive and random payloads keep crossover appearances on a single selectable character', async t => {
+  const crossover = { ...character, show: 'got', additionalShows: ['akotsk'] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ...game, answerCharacter: crossover, characters: [crossover] }));
+  for (const result of [await api.getUniverseGame('got', null), await api.getUniverseGame('got', 311), await api.getRandomUniverseGame('got', 'character')]) {
+    assert.equal(result.characters.length, 1);
+    assert.deepEqual(result.characters[0].attributes.show, ['GOT','KOTSK']);
+    assert.deepEqual(result.answerCharacter.attributes.show, result.characters[0].attributes.show);
+  }
+});

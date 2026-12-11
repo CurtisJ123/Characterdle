@@ -1,10 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compareAttributeValue, formatAttributeValue, withShowAttribute } from '../src/lib/universeAttributes.ts';
+import { availableCharacterGuesses, compareAttributeValue, formatAttributeValue, withShowAttribute } from '../src/lib/universeAttributes.ts';
+import { getSuggestedCharacterGuess, resolveCharacterSearch } from '../src/lib/characterSearch.ts';
 import { getCharacterBoardAttributeGroups } from '../src/lib/characterBoardLayout.ts';
 import type { UniverseAttributeDefinition } from '../src/types/universeGame.ts';
 
 const roles: UniverseAttributeDefinition = { key: 'occupation', label: 'Roles', kind: 'list', emptyLabel: 'ERROR' };
+
+test('a Show clue needs the full set for green; overlapping shows are yellow and missing shows are never green', () => {
+  const def = { key: 'show', label: 'Show', kind: 'string' } as const;
+  const crossover = withShowAttribute({}, 'got', ['akotsk', 'KOTSK', ' got ']).show;
+  assert.deepEqual(crossover, ['GOT', 'KOTSK']);
+  assert.equal(formatAttributeValue(def, crossover), 'GOT, KOTSK');
+  for (const [guess, tone] of [['got', 'partial'], ['hotd', 'neutral'], [['akotsk','got'], 'correct']] as const) {
+    assert.equal(compareAttributeValue(def, typeof guess === 'string' ? guess : [...guess], crossover).tone, tone);
+  }
+  assert.equal(compareAttributeValue(def, crossover, 'akotsk').tone, 'partial');
+  assert.equal(compareAttributeValue(def, undefined, undefined).tone, 'neutral');
+});
+
+test('search includes crossovers in either confirmed show, while Enter cannot submit a filtered-out name', () => {
+  const character = (id: number, show: string, extra: string[] = [], canGuess = true) => ({
+    id, displayName: 'Fixture ' + id, aliases: ['Alias ' + id], attributes: withShowAttribute({}, show, extra), canGuess,
+  });
+  const catalog = [character(1,'got'), character(2,'hotd'), character(3,'akotsk'),
+    character(4,'got',['akotsk']), character(5,'got',[],false)];
+  const ids = (confirmed?: string | string[]) => availableCharacterGuesses(catalog, [], confirmed).map(c => c.id);
+  assert.deepEqual(ids(), [1,2,3,4]);
+  assert.deepEqual(ids('GOT'), [1,4]);
+  assert.deepEqual(ids('KOTSK'), [3,4]);
+  assert.deepEqual(ids(['akotsk','got']), [4]);
+  const available = availableCharacterGuesses(catalog, [1], 'got');
+  assert.equal(getSuggestedCharacterGuess('Fixture', available), 4);
+  for (const guess of ['Fixture 2', 'Alias 3', 1, 2, 5]) assert.equal(resolveCharacterSearch(guess, available).character, null);
+});
 
 for (const key of ['debutSeason', 'lastSeason']) {
   test(`${key} compares only the season number, even across different shows`, () => {

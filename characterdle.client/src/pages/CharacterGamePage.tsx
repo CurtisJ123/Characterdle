@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import calendarDaysIcon from '../assets/calendar-days-heroicons.svg';
 import lockClosedIcon from '../assets/lock-closed-heroicons.svg';
 import questionMarkCircleIcon from '../assets/question-mark-circle-heroicons.svg';
 import { CharacterGameBoard } from '../components/game/CharacterGameBoard';
 import { CharacterHintPanel } from '../components/game/CharacterHintPanel';
 import { CharacterSearchInput } from '../components/game/CharacterSearchInput';
+import { HintControl } from '../components/game/HintControl';
 import { GameComments } from '../components/game/GameComments';
 import { GameAction } from '../components/game/GameAction';
 import { QuoteGameBoard } from '../components/game/QuoteGameBoard';
@@ -25,7 +26,6 @@ import { useUniverse } from '../hooks/useUniverse';
 import { getAnonymousParticipantKey } from '../lib/anonymousParticipant';
 import { getCharacterBoardAttributeColumnCount } from '../lib/characterBoardLayout';
 import { getGameProgressOwnerKey, getRemoteGameOutcome } from '../lib/characterGameProgress';
-import { getSuggestedCharacterGuess } from '../lib/characterSearch';
 import { enqueueUniverseGameResult, flushUniverseGameResultOutbox } from '../lib/gameResultOutbox';
 import { buildQuoteGameData } from '../lib/quoteGameData';
 import { formatQuoteEpisodeLabel } from '../lib/quotePrompt';
@@ -141,16 +141,13 @@ export function CharacterGamePage({
   const currentRound = isQuoteMode
     ? quoteGame
     : characterGame;
-  const currentCharacters = isQuoteMode
-    ? (quoteGameData?.characters ?? [])
-    : (data?.characters ?? []);
   const isUnavailable = isQuoteMode
     ? !quoteGameData
     : !data;
 
-  const guessableCharacters = currentCharacters.filter(
-    (character) => character.canGuess !== false && !currentRound.guessedCharacterIds.includes(character.id),
-  );
+  const guessableCharacters = isQuoteMode
+    ? (quoteGameData?.characters ?? []).filter(c => c.canGuess !== false && !quoteGame.guessedCharacterIds.includes(c.id))
+    : characterGame.guessableCharacters;
 
   const attributeCount = getCharacterBoardAttributeColumnCount(data?.attributeDefinitions ?? []);
   const tableGridStyle = useMemo<CSSProperties>(() => {
@@ -648,12 +645,6 @@ export function CharacterGamePage({
     setQuery('');
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // Use the dropdown's ordering, but resolve the current input rather than a deferred render.
-    handleGuessSubmission(getSuggestedCharacterGuess(query, guessableCharacters));
-  }
-
   function clearTrackingKeys(set: Set<string>, prefix: string) {
     for (const key of set) {
       if (key.startsWith(prefix)) {
@@ -825,9 +816,8 @@ export function CharacterGamePage({
   }, [isComplete, isGameLoading, isHelpOpen, isTemporaryGame, randomAdvanceAction]);
 
   const searchForm = (
-    <form className="search-box" aria-label="Submit a guess" onSubmit={handleSubmit}>
-      <span>{isQuoteMode ? 'Quote guess' : 'Character guess'}</span>
       <CharacterSearchInput characters={guessableCharacters} query={query} onQueryChange={setQuery}
+        confirmedShow={isQuoteMode ? undefined : characterGame.confirmedShowLabel}
         onPick={character => handleGuessSubmission(character.id)} inputRef={searchInputRef}
         inputProps={{ 'aria-label': isQuoteMode ? 'Quote guess' : 'Character guess', placeholder: searchPlaceholder,
           autoFocus: isTemporaryGame, disabled: isLoading || !!error || isComplete || isUnavailable }}>
@@ -838,22 +828,10 @@ export function CharacterGamePage({
           >
             Guess
           </button>
-          <div className="hint-trigger-wrap">
-            <button
-              className="secondary-button hint-trigger-button"
-              type="button"
-              aria-describedby="hint-stats-tooltip"
-              disabled={isLoading || !!error || isComplete || isUnavailable}
-              onClick={currentRound.handleHintAction}
-            >
-              {currentRound.hintActionLabel}
-            </button>
-            <span id="hint-stats-tooltip" className="hint-trigger-tooltip" role="tooltip">
-              {hintTooltipMessage}
-            </span>
-          </div>
+          <HintControl key={`${selectedUniverse.id}:${data?.id}:${selectedGameMode}:${currentRound.attemptNumber}:${isComplete}`}
+            label={currentRound.hintActionLabel} disabled={isLoading || !!error || isComplete || isUnavailable}
+            tooltip={hintTooltipMessage} practice={isTemporaryGame} onAction={currentRound.handleHintAction} />
       </CharacterSearchInput>
-    </form>
   );
 
   return (

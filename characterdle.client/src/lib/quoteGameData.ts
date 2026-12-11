@@ -21,7 +21,8 @@ export function buildQuoteGameData(game: CurrentUniverseGame | null): QuoteGameD
     prompt: {
       ...game.quotePrompt,
       // Older GOT quotes can have season and episode numbers without a linked episode.
-      show: game.quotePrompt.show ?? (typeof speakerShow === 'string' ? speakerShow : game.universeId === 'got' ? 'got' : null),
+      show: game.quotePrompt.show ?? (Array.isArray(speakerShow) ? speakerShow[0] : typeof speakerShow === 'string' ? speakerShow : null)
+        ?? (game.universeId === 'got' ? 'got' : null),
     },
     universeId: game.universeId,
     universeName: game.universeName,

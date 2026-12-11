@@ -12,6 +12,7 @@ import type {
 } from '../../types/universeGame';
 
 const attributeHelpTextOverrides: Partial<Record<string, string>> = {
+  show: 'Green narrows character search to the matched shows. Yellow means some, but not all, shows match.',
   alive: 'Character status at the end of their last present-day appearance.',
   debutSeason: 'Season of first appearance. Arrows compare season numbers across all shows.',
   lastSeason: 'Last season seen alive, excluding flashbacks. Arrows compare season numbers across all shows.',
