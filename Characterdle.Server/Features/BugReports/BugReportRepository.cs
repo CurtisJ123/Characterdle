@@ -1,11 +1,16 @@
 using Characterdle.Server.Features.Announcements;
+using Characterdle.Server.Features.UniverseGames;
 using Npgsql;
 using NpgsqlTypes;
 
 namespace Characterdle.Server.Features.BugReports;
 
 public record SubmitBugReport(string Kind, string Details, long? CharacterId);
-public record ReportCharacter(long Id, string DisplayName, string[] Aliases, string? PortraitUrl);
+public record ReportCharacter(long Id, string DisplayName, string[] Aliases, string? PortraitUrl)
+{
+    internal static ReportCharacter FromCatalog(long id, string name, string[] aliases, string? storedUrl, string? catalogKey) =>
+        new(id, name, aliases, PrequelPortraits.Resolve(storedUrl, catalogKey));
+}
 public record BugReport(Guid Id, string Kind, string Details, string Reporter, string? Character, DateTimeOffset CreatedAt, bool Solved, long? CharacterId = null);
 public record SetReportSolved(bool? Solved);
 public interface IBugReportRepository
@@ -21,12 +26,16 @@ public sealed class BugReportRepository(NpgsqlDataSource db) : IBugReportReposit
 {
     public async Task<IReadOnlyList<ReportCharacter>> CharactersAsync(CancellationToken ct)
     {
-        await using var cmd = db.CreateCommand("""select id, display_name, aliases, portrait_url from public."GOTCharacters" order by display_name, id""");
+        await using var cmd = db.CreateCommand($"""
+            select c.id, c.display_name, c.aliases, c.portrait_url, {PrequelPortraits.GotKeyProjection("c")}
+            from public."GOTCharacters" as c
+            order by c.display_name, c.id
+            """);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var rows = new List<ReportCharacter>();
         while (await reader.ReadAsync(ct))
-            rows.Add(new(reader.GetInt64(0), reader.GetString(1), reader.IsDBNull(2) ? [] : reader.GetFieldValue<string[]>(2),
-                reader.IsDBNull(3) ? null : reader.GetString(3)));
+            rows.Add(ReportCharacter.FromCatalog(reader.GetInt64(0), reader.GetString(1), reader.IsDBNull(2) ? [] : reader.GetFieldValue<string[]>(2),
+                reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4)));
         return rows;
     }
 

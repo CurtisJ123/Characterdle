@@ -5,7 +5,7 @@ import {
 } from '../lib/characterGameProgress';
 import { getAttemptNumber, mergeReplayProgress, prepareReplayProgress } from '../lib/gameReplay';
 import { resolveCharacterSearch } from '../lib/characterSearch';
-import { compareAttributeValue, formatAttributeValue } from '../lib/universeAttributes';
+import { availableCharacterGuesses, compareAttributeValue, formatAttributeValue, showCodes } from '../lib/universeAttributes';
 import type { PersistedGameResult } from '../types/profile';
 import type {
   CharacterGameHint,
@@ -323,7 +323,7 @@ export function useCharacterGame(
   persistedResult: PersistedGameResult | null = null,
   ownerKey = 'guest',
   persistProgress = true,
-): GameRoundState<CharacterGameRow> {
+): GameRoundState<CharacterGameRow> & { guessableCharacters: UniverseCharacter[]; confirmedShowLabel: string } {
   const [attemptNumber, setAttemptNumber] = useState(0);
   const [loadedInputs, setLoadedInputs] = useState<{
     game: CurrentUniverseGame | null;
@@ -450,6 +450,8 @@ export function useCharacterGame(
   const correctAttributeKeys = game
     ? getCorrectAttributeKeys(game, guessedCharacters)
     : new Set<string>();
+  const confirmedShow = isReady && correctAttributeKeys.has('show') ? game?.answerCharacter.attributes.show : undefined;
+  const guessableCharacters = availableCharacterGuesses(game?.characters ?? [], guessedCharacterIds, confirmedShow);
   const unrevealedHintDefinitions = game
     ? sortHintDefinitions(game.attributeDefinitions).filter((definition) => (
       !correctAttributeKeys.has(definition.key) && !revealedHintKeys.includes(definition.key)
@@ -507,7 +509,7 @@ export function useCharacterGame(
       };
     }
 
-    const match = resolveCharacterSearch(query, game.characters);
+    const match = resolveCharacterSearch(query, guessableCharacters);
 
     if (!match.character || guessedCharacterIds.includes(match.character.id)) {
       return {
@@ -586,6 +588,8 @@ export function useCharacterGame(
     guessCount: totalGuessCount,
     guessedCharacterIds,
     isSolved,
+    guessableCharacters,
+    confirmedShowLabel: showCodes(confirmedShow).join(' + '),
     revealedHints,
     resetGame,
     rows: game ? buildRows(game, guessedCharacters, lastSubmittedCharacterId) : [],

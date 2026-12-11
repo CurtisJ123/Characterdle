@@ -10,6 +10,16 @@ public sealed partial class AnnouncementEndpointTests
 {
     private readonly BugReportStore reports = new();
 
+    [Theory]
+    [InlineData(null, "hotd:rhaenyra-targaryen", "/images/prequels/hotd/rhaenyra-targaryen.webp")]
+    [InlineData("", "akotsk:duncan-the-tall", "/images/prequels/akotsk/duncan-the-tall.webp")]
+    [InlineData("/custom.webp", "hotd:rhaenyra-targaryen", "/custom.webp")]
+    [InlineData(null, null, null)]
+    public void ReportCharacterResolvesCatalogPortrait(string? storedUrl, string? key, string? expected)
+    {
+        Assert.Equal(expected, ReportCharacter.FromCatalog(7, "Character", [], storedUrl, key).PortraitUrl);
+    }
+
     [Fact]
     public async Task ReportsArePrivateAndUseTheSignedInReporter()
     {

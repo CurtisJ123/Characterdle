@@ -633,6 +633,8 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
             ? $"coalesce(to_jsonb({tableAlias})->>'show', 'got') as character_show"
             : "null::text as character_show");
         columns.Add(PrequelPortraits.KeyProjection(universe, tableAlias));
+        // Existing catalogs have only a primary show until a crossover is recorded.
+        columns.Add(universe.Id == "got" ? $"to_jsonb({tableAlias})->>'additional_shows'" : "null::text");
 
         return string.Join($",\n{indent}", columns);
     }
@@ -672,7 +674,9 @@ public sealed class SupabaseUniverseGameRepository(NpgsqlDataSource dataSource) 
                     ? null : reader.GetInt64(offset + 5 + attributeDefinitions.Count),
                 gameId),
             reader.IsDBNull(offset + 6 + attributeDefinitions.Count)
-                ? null : reader.GetString(offset + 6 + attributeDefinitions.Count));
+                ? null : reader.GetString(offset + 6 + attributeDefinitions.Count),
+            reader.IsDBNull(offset + 8 + attributeDefinitions.Count)
+                ? null : JsonSerializer.Deserialize<string[]>(reader.GetString(offset + 8 + attributeDefinitions.Count)));
     }
 
     private static UniverseQuotePromptRecord? ReadQuotePrompt(

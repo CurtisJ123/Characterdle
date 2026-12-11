@@ -35,6 +35,7 @@ export function canRetryGameLoad(error: Error): boolean {
 interface UniverseCharacterPayload {
   id: number;
   show?: string | null;
+  additionalShows?: string[];
   canGuess?: boolean;
   displayName: string;
   aliases: string[];
@@ -317,7 +318,7 @@ function mapCharacter(payload: UniverseCharacterPayload): UniverseCharacter {
   return {
     canGuess: payload.canGuess !== false,
     aliases: payload.aliases,
-    attributes: withShowAttribute(payload.attributes, payload.show),
+    attributes: withShowAttribute(payload.attributes, payload.show, payload.additionalShows),
     displayName: payload.displayName,
     id: payload.id,
     portraitUrl: payload.portraitUrl ?? null,
