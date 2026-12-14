@@ -216,17 +216,26 @@ test('Ladder leaderboard safely renders names and distinguishes empty, loading, 
   assert.match(render(EpisodeLadderLeaderboardView, { data: null, loading: false, error: 'Unavailable', onRetry: noop }), /Try again/);
 });
 
-test('interactive and prerendered home pages link to daily Episode Ladder beside Play and Quote', () => {
-  const interactive = renderToStaticMarkup(createElement(UniverseContext.Provider,
-    { value: { selectedUniverse: { id: 'got', title: 'Game of Thrones' }, setSelectedUniverseId: noop } },
-    createElement(LauncherPage, { accessToken: null, authError: null, isPremiumUser: false,
-      isUserLoading: false, onNavigate: noop, onOpenGame: noop, user: null })));
+test('interactive and prerendered home pages share three daily game cards with catalog examples', () => {
+  const interactive = render(LauncherPage, { accessToken: null, authError: null,
+    isUserLoading: false, onNavigate: noop, onOpenGame: noop, user: null });
   const prerendered = render(PublicPage, { route: { page: 'launcher', universeId: 'got', gameMode: 'character', gameId: null, authMode: 'login' } });
   for (const html of [interactive, prerendered]) {
-    assert.match(html, /class="card-action-group"><a[^>]+href="\/got"[^>]*>Play<\/a><a[^>]+href="\/got\/game\/quote"[^>]*>Quote<\/a><a[^>]+href="\/got\/game\/episode_ladder"[^>]*>Episode Ladder<\/a>/);
-    assert.equal((html.match(/href="\/got\/game\/episode_ladder"/g) ?? []).length, 1);
-    assert.doesNotMatch(html, /href="\/(lotr|star-wars|wheel-of-time|cosmere)\/game\/episode_ladder"/);
+    const games = html.match(/<nav[^>]*aria-label="Daily games"[^>]*>(.*?)<\/nav>/s)?.[1] ?? '';
+    assert.deepEqual([...games.matchAll(/href="([^"]+)"/g)].map(match => match[1]),
+      ['/got', '/got/game/quote', '/got/game/episode_ladder']);
+    assert.match(games, /prequels\/hotd\/daemon-targaryen\.webp.*Daemon.*Targaryen, City Watch.*HOTD/);
+    assert.match(games, /prequels\/akotsk\/duncan-the-tall\.webp.*Dunk.*Lowborn.*KOTSK/);
+    assert.match(games, /GOTCharacterImages\/tywin-lannister\.webp.*Tywin.*Lannister.*GOT/);
+    assert.match(games, /You know nothing,<br\s*\/>Jon Snow\./);
+    assert.match(games, /Bran and Meera reach Castle Black\./);
+    assert.match(games, /Theon meets Jon on Dragonstone\./);
+    assert.match(games, /Jon leaves Winterfell for Dragonstone\./);
+    assert.doesNotMatch(html, /Choose Your Universe|Coming soon|Under Construction|home-clue/);
   }
+  assert.match(interactive, /aria-pressed="true">Streaks/);
+  assert.match(interactive, /aria-pressed="false">Wins/);
+  assert.doesNotMatch(interactive, /Latest announcement/);
 });
 
 function ladderProps(status = 'playing', difficulty = 1, random = false) {

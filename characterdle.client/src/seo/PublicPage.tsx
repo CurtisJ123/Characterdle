@@ -4,10 +4,9 @@ import { HowToPlayPage } from '../pages/HowToPlayPage';
 import { SupportPage } from '../pages/SupportPage';
 import { LegalDocumentPage } from '../pages/LegalDocumentPage';
 import { PremiumPage } from '../pages/PremiumPage';
-import { UniverseCard } from '../components/launcher/UniverseCard';
+import { DailyGames } from '../components/launcher/DailyGames';
 import { SiteFooter } from '../components/layout/SiteFooter';
 import { UpdateArticle, UpdatesHeading, UpdatesList } from '../components/updates/UpdateContent';
-import { universes } from '../data/universeCatalog';
 import type { AppRoute } from '../types/routes';
 import type { PublicUpdates } from './publicUpdates';
 import { resolveSeo } from './metadata';
@@ -29,15 +28,7 @@ export function PublicPage({ route, updates, error }: {
     case 'privacyPolicy': case 'termsOfService': content = <LegalDocumentPage page={route.page} onNavigate={noop} />; break;
     case 'premium': content = <PremiumPage isAuthenticated={false} isPremiumLoading onAuthNavigate={noop}
       onNavigate={noop} onOpenBillingPortal={noopAsync} onStartCheckout={noopAsync} premiumAccess={null} />; break;
-    case 'launcher': content = <main className="page page-launcher">
-      <section className="hero-section"><p className="eyebrow">Choose a universe</p><h1>Choose Your Universe</h1></section>
-      <section className="launcher-grid"><div className="universe-grid">{universes.map(universe =>
-        <UniverseCard key={universe.id} universe={universe} playHref={`/${universe.id}`}
-          quoteHref={universe.isPlayable ? `/${universe.id}/game/quote` : undefined}
-          episodeLadderHref={universe.isPlayable && universe.id === 'got' ? '/got/game/episode_ladder' : undefined}
-          onPlay={noop} onPlayQuote={universe.isPlayable ? noop : undefined}
-          onPlayEpisodeLadder={universe.isPlayable && universe.id === 'got' ? noop : undefined} />)}</div></section>
-    </main>; break;
+    case 'launcher': content = <DailyGames />; break;
     case 'updates': content = <main className="page updates-page">
       {route.postSlug ? <><a className="updates-back" href="/updates">All updates</a>
         {updates?.post ? <UpdateArticle post={updates.post} /> : <section className="glass-card updates-article">
