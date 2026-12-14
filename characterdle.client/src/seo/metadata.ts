@@ -138,8 +138,8 @@ export function resolveSeo(route: AppRoute): SeoDefinition {
       };
     }
     case 'launcher': {
-      const title = 'Choose Your Universe | Characterdle';
-      const description = 'Start today\'s Game of Thrones Characterdle boards, compare game modes, and jump into the archive or leaderboard from the Characterdle home page.';
+      const title = 'Daily Game of Thrones Games | Characterdle';
+      const description = 'Play Characterdle, Quote, and Episode Ladder, read the latest announcement, and see who leads in streaks and wins.';
       return {
         canonicalUrl,
         description,

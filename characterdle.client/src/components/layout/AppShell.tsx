@@ -388,7 +388,6 @@ export function AppShell({
         <LauncherPage
           accessToken={session?.access_token ?? null}
           authError={authError}
-          isPremiumUser={showSupporterBadge}
           isPremiumLoading={isPremiumLoading}
           fullArchiveAccess={premiumAccess?.fullArchiveAccess}
           isUserLoading={isLoading}
